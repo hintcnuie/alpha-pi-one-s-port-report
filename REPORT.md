@@ -533,6 +533,10 @@ Without that handshake, no button packet reaches the ESP32.
 
 ## 8. Appendix: Local Artifacts
 
+The code collected from the probe, with its layer and import map, is in
+[`code/ARCHITECTURE.md`](code/ARCHITECTURE.md).
+
+
 ```text
 C++创作中国人民飞/
 ├── README.md                         # macOS game readme
