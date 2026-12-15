@@ -228,7 +228,7 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
 | `kids-science/how-it-works.md` | 面向小学生的 Zero 科普文 |
-| `kids-science/*.svg` | 科普文配套插图 |
+| `kids-science/*.svg` | 科普文配套插图，含板子分工、滚动、按键、声音配方和代码运行流程图 |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
 | `code/board/` | 两块的板端程序；`hello_keys_c3.py` 是 Zero 当前应用 |
 | `code/host/` | 串口、部署、分块上传等主机工具 |
