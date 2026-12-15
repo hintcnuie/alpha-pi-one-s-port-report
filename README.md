@@ -270,6 +270,9 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `code/board/` | 两块的板端程序；`hello_only_c3.py` 是 Zero 入门示例，`hello_keys_c3.py` 是当前应用 |
 | `code/host/` | 串口、部署、分块上传等主机工具 |
 | `code/firmware/` | One S 厂方可读固件副本 |
+| `code/firmware_bin/` | Zero 厂方 `.mpy`（`controlBoard/basic/actuator/sensor`）+ 探索中后期镜像 `alphapi_c3_running_backup.bin`、`alphapi_c3_safe.bin` |
+| `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`） |
+| `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
 | `audio/` | Zero 的 A/B/C 音频素材与中间文件 |
 | `images/` | One S 游戏与板子照片 |
 
