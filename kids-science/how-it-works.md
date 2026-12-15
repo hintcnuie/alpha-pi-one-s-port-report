@@ -112,8 +112,12 @@ ls /dev/cu.usbmodemAlphaPi*
 输入这一行：
 
 ```bash
-python3 code/host/deploy_c3.py code/board/hello_only_c3.py
+conda activate alphapi   # 先进入本项目专属的“小房间”，具体见下方小纸条
+python code/host/deploy_c3.py code/board/hello_only_c3.py
 ```
+
+> 大人的小提醒：本机规定每个项目都用自己的 conda 环境，不在 base 里装包。
+> 若还没有 `alphapi`，先 `conda create -n alphapi python=3.11 -y` 再激活。
 
 **道理**：这个脚本会替你做四件事——
 ① 打断板子上正在跑的旧程序；
@@ -398,22 +402,22 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
 **刷机前，先做两件准备**
 
-> 如果运行命令时提示 `No module named esptool`，请大人给它建一个独立的“小房间”，
-> 把工具装在小房间里，就不会弄乱电脑原来的 Python：
+> 如果运行命令时提示 `No module named esptool`，请大人用 conda 给它建一个独立的
+> “小房间”（虚拟环境），不要装在 conda 的 base 房间里，更不要装进电脑的系统 Python：
 >
 > ```bash
-> python3 -m venv ~/venvs/esptool
-> ~/venvs/esptool/bin/python -m pip install esptool
+> conda create -n alphapi python=3.11 -y
+> conda activate alphapi
+> python -m pip install esptool
 > ```
 >
-> 装好后，把下面命令里的 `python3 -m esptool` 换成
-> `~/venvs/esptool/bin/python -m esptool`。独立小房间不会和别的软件抢依赖，
-> 也就不会出现那些警告。
+> 装好后，每次打开新终端都要先 `conda activate alphapi`，再执行下面的 `python -m esptool`。
+> 独立小房间只放这个项目用的工具，不会弄乱别的软件，也就不会出现那些依赖警告。
 
 1. **备份旧系统**（请大人执行）。输入：
 
    ```bash
-   ~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+   python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
      read_flash 0x0 0x400000 zero_backup.bin
    ```
 
@@ -445,7 +449,7 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 请大人执行：
 
 ```bash
-~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   write_flash 0x0 zero_backup.bin
 ```
 
@@ -489,6 +493,11 @@ Zero 只有小灯格，另一块 **Alpha Pi One S** 有一块真正的彩色屏�
 ---
 
 ## 十一、给大人的一行小纸条
+
+- 本机环境规则（长期有效）：**每个项目用 conda 建自己的环境，禁止污染 base**。
+  本项目环境为 `alphapi`（`conda create -n alphapi python=3.11 -y` →
+  `conda activate alphapi` → `python -m pip install esptool`），
+  以上所有 `python ...` 命令都在激活后执行。
 
 - 第 1 课代码：[`../code/board/hello_only_c3.py`](../code/board/hello_only_c3.py)
   —— 只滚动 HELLO，三行核心逻辑。

@@ -80,6 +80,19 @@ flowchart TB
 
 ## 3. 开发流程（通用）
 
+> **环境规则（本机长期约定）**：每个项目都要用 `conda` 建自己的独立环境，
+> **不要在 base 环境里 `pip install`**，也不要用系统 Python 直接装包，否则会污染 base、
+> 引发依赖冲突。本项目环境名为 `alphapi`；下面的命令都在 `conda activate alphapi` 之后执行。
+>
+> ```bash
+> conda create -n alphapi python=3.11 -y
+> conda activate alphapi
+> python -m pip install esptool   # 自带 pyserial，deploy/upload 脚本也能用
+> ```
+>
+> 换一台机器或重开终端时，先 `conda activate alphapi` 再干活。
+
+0. **准备环境**：按上面的规则创建并激活 `alphapi` 环境。
 1. **认板**：看 USB 串口名和按键数量。三键 `/dev/cu.usbmodemAlphaPi2` 是 Zero；
    四键 `/dev/cu.usbmodemAlphaPi_ONES2` 是 One S。
 2. **先备份**：动固件或长期运行前，先做全片 flash 备份（见第 6 节）。
@@ -88,12 +101,12 @@ flowchart TB
 4. **进 raw REPL**：`Ctrl-C Ctrl-C` 停止程序 → `Ctrl-A` 进 raw REPL → 发送代码 →
    `Ctrl-D` 执行 → `Ctrl-B` 退出。
 5. **部署程序**：
-   - Zero：`python3 code/host/deploy_c3.py code/board/hello_keys_c3.py`
-   - One S：`python3 code/host/deploy_game.py`（以及 `code/host/` 下其他 `deploy_*.py`）
+   - Zero：`python code/host/deploy_c3.py code/board/hello_keys_c3.py`
+   - One S：`python code/host/deploy_game.py`（以及 `code/host/` 下其他 `deploy_*.py`）
 6. **复位验证**：`import machine; machine.reset()`，观察启动横幅和是否有 Guru Meditation。
    Zero 的 `print()` 能直接回读；One S 的 `print()` 被固件重定向，可靠回读方式是
    抛出携带 Base64 数据的异常。
-7. **传二进制**：音频等文件用 `python3 code/host/upload_file.py <本地文件> <板上文件名>`，
+7. **传二进制**：音频等文件用 `python code/host/upload_file.py <本地文件> <板上文件名>`，
    它按 512 字节分块 base64 上传并逐块确认。**不要**用 `repr()` 一次性塞几十 KB，
    会把 raw REPL 冲垮，只能拔插 USB 恢复。
 8. **短时测试**：按键探测脚本限时运行（如 60 秒）；不要常驻高频轮询 `cb.Update()`。
@@ -167,23 +180,26 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 
 ## 6. 恢复 / Restore 固件方法
 
-> 前置条件：esptool 建议装在独立虚拟环境里，避免改动系统 Python、避免依赖冲突：
+> 前置条件：esptool 装在**本项目独立的 conda 环境 `alphapi`** 里，
+> 绝不装进 conda base，也不装进系统 Python：
 > ```bash
-> python3 -m venv ~/venvs/esptool
-> ~/venvs/esptool/bin/python -m pip install esptool
+> conda create -n alphapi python=3.11 -y
+> conda activate alphapi
+> python -m pip install esptool
 > ```
-> 下面的命令统一用 `~/venvs/esptool/bin/python -m esptool` 调用。
-> 本机已按此方式建好该虚拟环境，验证 `pip check` 无冲突。
+> 下面的命令统一在 `conda activate alphapi` 之后用 `python -m esptool` 调用。
+> 本机已按此方式建好该环境（`/opt/anaconda3/envs/alphapi`），验证 `pip check` 无冲突，
+> base 环境未安装 esptool。
 
 ### 6.1 完整备份
 
 ```bash
 # Alpha Pi Zero
-~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   read_flash 0x0 0x400000 zero_full_4MB.bin
 
 # Alpha Pi One S
-~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
   read_flash 0x0 0x400000 ones_full_4MB.bin
 ```
 
@@ -193,7 +209,7 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 ### 6.2 从备份恢复整片
 
 ```bash
-~/venvs/esptool/bin/python -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
+python -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
   write_flash 0x0 <备份镜像.bin>
 ```
 
@@ -204,7 +220,7 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 如果硬件和固件没坏、只是 `main.py` 写坏了：
 
 ```bash
-python3 code/host/deploy_c3.py code/board/hello_keys_c3.py
+python code/host/deploy_c3.py code/board/hello_keys_c3.py
 ```
 
 Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠写回修改后的整片镜像救回；
