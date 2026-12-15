@@ -167,18 +167,23 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 
 ## 6. 恢复 / Restore 固件方法
 
-> 前置条件：若提示 `No module named esptool`，先安装：
-> `python3 -m pip install esptool`。
+> 前置条件：esptool 建议装在独立虚拟环境里，避免改动系统 Python、避免依赖冲突：
+> ```bash
+> python3 -m venv ~/venvs/esptool
+> ~/venvs/esptool/bin/python -m pip install esptool
+> ```
+> 下面的命令统一用 `~/venvs/esptool/bin/python -m esptool` 调用。
+> 本机已按此方式建好该虚拟环境，验证 `pip check` 无冲突。
 
 ### 6.1 完整备份
 
 ```bash
 # Alpha Pi Zero
-python3 -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   read_flash 0x0 0x400000 zero_full_4MB.bin
 
 # Alpha Pi One S
-python3 -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
+~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
   read_flash 0x0 0x400000 ones_full_4MB.bin
 ```
 
@@ -188,7 +193,7 @@ python3 -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
 ### 6.2 从备份恢复整片
 
 ```bash
-python3 -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
+~/venvs/esptool/bin/python -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
   write_flash 0x0 <备份镜像.bin>
 ```
 

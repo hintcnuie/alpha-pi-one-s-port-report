@@ -398,19 +398,22 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
 **刷机前，先做两件准备**
 
-> 如果运行 `python3 -m esptool` 时提示 `No module named esptool`，
-> 说明电脑还没装这个工具。请大人先运行：
+> 如果运行命令时提示 `No module named esptool`，请大人给它建一个独立的“小房间”，
+> 把工具装在小房间里，就不会弄乱电脑原来的 Python：
 >
 > ```bash
-> python3 -m pip install esptool
+> python3 -m venv ~/venvs/esptool
+> ~/venvs/esptool/bin/python -m pip install esptool
 > ```
 >
-> 装好以后再回来继续下面的步骤。
+> 装好后，把下面命令里的 `python3 -m esptool` 换成
+> `~/venvs/esptool/bin/python -m esptool`。独立小房间不会和别的软件抢依赖，
+> 也就不会出现那些警告。
 
 1. **备份旧系统**（请大人执行）。输入：
 
    ```bash
-   python3 -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+   ~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
      read_flash 0x0 0x400000 zero_backup.bin
    ```
 
@@ -442,7 +445,7 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 请大人执行：
 
 ```bash
-python3 -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+~/venvs/esptool/bin/python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   write_flash 0x0 zero_backup.bin
 ```
 
