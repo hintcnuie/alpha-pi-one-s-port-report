@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
-# 可复用 MicroPython 串口助手（ESP32 / AlphaPi One S）
+# 可复用 MicroPython 串口助手（AlphaPi Zero / One S，自动探测端口）
 import os, termios, time, sys, ast
 
-PORT = "/dev/cu.usbmodemAlphaPi_ONES2"
+import glob as _glob
+
+def _detect_port():
+    # 端口名会随固件/系统变化，优先精确匹配 AlphaPi，再退到 usbmodem
+    for pat in ("/dev/cu.usbmodemAlphaPi*", "/dev/cu.usbmodem*"):
+        hits = sorted(_glob.glob(pat))
+        if hits:
+            return hits[0]
+    return "/dev/cu.usbmodemAlphaPi_ONES2"
+
+PORT = _detect_port()
 
 def open_port():
     fd = os.open(PORT, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)

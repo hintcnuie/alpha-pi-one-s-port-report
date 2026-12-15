@@ -4,6 +4,11 @@
 **先确认你手上的是哪一块，再看对应文档。** 本仓库里最近这次“点阵 HELLO + A/B/C 发音”
 探索的是 **Alpha Pi Zero**。
 
+| Alpha Pi Zero（本文主角） | Alpha Pi One S（另一块） |
+| --- | --- |
+| ![Alpha Pi Zero](images/08-alphapi-zero.png) | ![Alpha Pi One S](images/07-alphapi-one-s.jpg) |
+| 5×5 点阵 + A/B/C 三键 + USB-C（右侧） | 160×128 彩屏 + A/B/C/D 四键 |
+
 ---
 
 ## 1. 两块板子，千万别混
@@ -274,6 +279,6 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`） |
 | `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
 | `audio/` | Zero 的 A/B/C 音频素材与中间文件 |
-| `images/` | One S 游戏与板子照片 |
+| `images/` | 板子照片与 One S 游戏截图（`07` One S、`08` Zero） |
 
 全程未接触、未上传任何本机机密或敏感信息。

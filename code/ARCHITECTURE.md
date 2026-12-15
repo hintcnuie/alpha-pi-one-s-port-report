@@ -1,13 +1,14 @@
-# Code Architecture — Alpha Pi One S Port
+# Code Architecture — Alpha Pi (One S port, with Zero notes)
 
 Simple technical note. It lists every code file, who imports whom, and how the
 host computer and the board exchange data over serial.
 
-> **Scope:** This architecture map is for the **Alpha Pi One S** (ESP32-S2, four
-> buttons A/B/C/D, color screen). The **Alpha Pi Zero** (ESP32-C3, three buttons
-> A/B/C, 5x5 LED matrix) uses a different firmware layer (`controlBoard`,
-> `basic`, `hal`) and is documented in [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md).
-> See the root [`README.md`](../README.md) for the full two-board comparison.
+> **Scope:** Sections 1–9 describe the **Alpha Pi One S** port (ESP32-S2, four
+> buttons A/B/C/D, color screen). They are **not** true for the Alpha Pi Zero.
+> Section 10 is the verified architecture of the **Alpha Pi Zero** (ESP32-C3,
+> three buttons A/B/C, 5x5 LED matrix). See also the root
+> [`../README.md`](../README.md), [`../kids-science/how-it-works.md`](../kids-science/how-it-works.md)
+> and the raw exploration record [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md).
 
 ## 1. Overview
 
@@ -64,27 +65,44 @@ ESP32-S2 board (MicroPython)
 ```text
 code/
 ├── ARCHITECTURE.md                 # this file
-├── host/
-│   ├── mp_serial.py                # serial helper, base of every deploy script
-│   ├── deploy.py                    # push self_test.py
-│   ├── deploy_diag.py               # push diag.py
-│   ├── deploy_game.py               # push main_game.py (backup old main.py first)
-│   ├── deploy_key_listener.py       # push key_listener.py
-│   └── deploy_course.py             # push firmware course reference (A/B check)
+├── host/                           # shared by both boards
+│   ├── mp_serial.py                # serial helper, auto-detects port, base of every deploy script
+│   ├── deploy.py                    # One S: push self_test.py
+│   ├── deploy_diag.py               # One S: push diag.py
+│   ├── deploy_game.py               # One S: push main_game.py (backup old main.py first)
+│   ├── deploy_key_listener.py       # One S: push key_listener.py
+│   ├── deploy_course.py             # One S: push firmware course reference (A/B check)
+│   ├── deploy_c3.py                 # Zero: push given .py as main.py and reset
+│   ├── upload_file.py               # Zero: chunked base64 upload (audio .dat etc.)
+│   ├── fetch_mpy.py                 # Zero: pull vendor .mpy over serial (writes ./firmware_bin)
+│   └── run_probe_c3.py              # Zero: run key_probe_c3.py for a timed session
 ├── board/
-│   ├── main_game.py                 # board game v2 (active deliverable)
-│   ├── key_listener.py              # button snapshot diagnostic
-│   ├── btn_test.py                  # dual-channel button display
-│   ├── diag.py                      # minimal probe: draw, key, buzzer
-│   ├── self_test.py                 # early hardware self-check
-│   └── stress.py                    # 8-cycle death/restart stress test
-└── firmware/
-    ├── boot.py                      # firmware boot: testok check, key detect
-    ├── init_ones.py                 # SPI + ST7789 init, MCU wake packet
-    ├── ht_main.py                   # protocol init_files / check_hardware
-    ├── exception_base64_ht.py       # base64 exception transport to host
-    └── course-main-reference.py     # original Walnut lesson program (reference)
+│   ├── main_game.py                 # One S game v2 (One S deliverable)
+│   ├── key_listener.py              # One S button snapshot diagnostic
+│   ├── btn_test.py                  # One S dual-channel button display
+│   ├── diag.py                      # One S minimal probe: draw, key, buzzer
+│   ├── self_test.py                 # One S early hardware self-check
+│   ├── stress.py                    # One S 8-cycle death/restart stress test
+│   ├── hello_only_c3.py             # Zero lesson 1: scroll HELLO only
+│   ├── hello_keys_c3.py             # Zero current app: scroll HELLO + A/B/C audio
+│   ├── key_probe_c3.py              # Zero timed key probe (60 s)
+│   ├── key_listen_c3.py             # Zero old listener (abandoned: long Update() hangs)
+│   └── main_safe_c3.py              # Zero safe idle main.py (no Update())
+├── firmware/                       # readable vendor .py copies (One S reference, see §6)
+│   ├── boot.py                      # firmware boot: testok check, key detect
+│   ├── init_ones.py                 # SPI + ST7789 init, MCU wake packet
+│   ├── ht_main.py                   # protocol init_files / check_hardware
+│   ├── exception_base64_ht.py       # base64 exception transport to host
+│   └── course-main-reference.py     # original Walnut lesson program (reference)
+└── firmware_bin/                   # Zero binaries (untracked, ~8 MB)
+    ├── controlBoard.mpy             # Zero vendor module pulled from board
+    ├── basic.mpy / actuator.mpy / sensor.mpy
+    ├── alphapi_c3_running_backup.bin
+    └── alphapi_c3_safe.bin
 ```
+
+(There is also an untracked root-level `firmware_bin/` from the first rescue:
+`alphapi_c3_full_4MB.bin` and `alphapi_c3_patched.bin`.)
 
 ## 4. Host Side
 
@@ -94,7 +112,7 @@ Base serial helper. No other host script talks to the port directly.
 
 | Function | Role |
 | --- | --- |
-| `open_port()` | Open `/dev/cu.usbmodemAlphaPi_ONES2`, set 8N1 115200 |
+| `open_port()` | Open the auto-detected port (`_detect_port()`: first `/dev/cu.usbmodemAlphaPi*`, else first `/dev/cu.usbmodem*`, fallback `/dev/cu.usbmodemAlphaPi_ONES2`), set 8N1 115200 |
 | `drain(fd, t)` | Read available serial text for `t` seconds |
 | `repl(fd, cmd, t)` | Send one REPL command |
 | `_write_all(fd, data)` | Blocking write, retry on EAGAIN |
@@ -121,16 +139,22 @@ Ctrl-B         exit raw REPL
 | `deploy_game.py` | `board/main_game.py` | Back up current `main.py` first |
 | `deploy_key_listener.py` | `board/key_listener.py` | Delete old `lastkey.txt` |
 | `deploy_course.py` | `firmware/course-main-reference.py` | A/B control check |
+| `deploy_c3.py <file>` | any Zero program, e.g. `board/hello_only_c3.py` | Takes the path as `argv[1]`; 3x Ctrl-C, raw REPL `repr` write, reset |
+| `upload_file.py <local> <name>` | binary file on board (not `main.py`) | 512-byte base64 chunks with per-chunk ACK |
+| `fetch_mpy.py` | — (read direction) | Pull `controlBoard/basic/actuator/sensor.mpy` into `./firmware_bin` |
 
 Reference rule: every `deploy_*.py` imports `mp_serial` from the same `host/`
 folder. The board file path is resolved relative to the script, so the folder can be
 moved without editing hard-coded paths.
 
-Run a deploy from the repository root:
+Run a deploy from the repository root after activating this project's conda env
+(see root `README.md` §3; never install into conda `base`):
 
 ```bash
-python3 code/host/deploy_game.py
-python3 code/host/deploy_key_listener.py
+conda activate alphapi
+python code/host/deploy_game.py
+python code/host/deploy_key_listener.py
+python code/host/deploy_c3.py code/board/hello_only_c3.py   # Zero
 ```
 
 ## 5. Board Side
@@ -166,11 +190,16 @@ This brings up the display and exposes `tft`, `isPressed`, `showStringWithXY`,
 | Render | `draw_scene(s)`, `draw_end(s, best)` |
 | Loop | `main()`: fixed `dt`, update, draw, restart on A, `gc.collect()` |
 
-## 6. Vendor Firmware Layer
+## 6. Vendor Firmware Layer (One S)
 
-These modules are shipped on the board. They were pulled over serial for inspection.
+These modules are shipped on the **One S**. They were pulled over serial for inspection.
 The compiled `.mpy` binaries are opaque; the readable `.py` files are kept in
 `code/firmware/`.
+
+> The Zero has its **own** compiled vendor modules with similar but different names.
+> Do not mix them: One S uses `controlBoardOneS.mpy`, Zero uses `controlBoard.mpy`
+> (plus `basic.mpy`, `actuator.mpy`, `sensor.mpy`), stored in `code/firmware_bin/`.
+> See Section 10.1.
 
 | Module | Type | Role |
 | --- | --- | --- |
@@ -205,8 +234,9 @@ hal.mpy               ── gives ──▶ pin numbers to all of the above
 3. `mp_serial.put_file()` writes the chosen board program to flash as `main.py`.
 4. Host sends `import machine; machine.reset()`.
 5. Board runs `boot.py`, then the new `main.py`.
-6. Normal `print()` is redirected by the firmware and does not come back. The reliable
-   read-back channel is an exception that carries Base64 data:
+6. On the **One S**, normal `print()` is redirected by the firmware and does not come
+   back. The reliable read-back channel is an exception that carries Base64 data
+   (on the Zero, plain `print()` over REPL does come back):
 
 ```python
 import ubinascii
@@ -226,7 +256,7 @@ The board programs were added in this order, each one narrowing the question:
 5. `stress.py` — check repeated death/restart cycles do not crash the board.
 6. `main_game.py` — full board game built on the safe drawing calls confirmed above.
 
-## 9. Constraints and Known Blocker
+## 9. Constraints and Known Blocker (One S only)
 
 - Safe drawing calls: `tft.fill`, `tft.fill_rect`, `tft.fill_circle`,
   `showStringWithXY`, `clear()`.
@@ -237,3 +267,71 @@ The board programs were added in this order, each one narrowing the question:
   over UART. In a standalone program flashed over serial, that MCU handshake is not
   reproduced, so GPIO reads, `isPressed`, and the `keyP` mask all stay empty. See
   `REPORT.md` Section 5.8 and Section 7 for the evidence and next steps.
+
+---
+
+## 10. Alpha Pi Zero (ESP32-C3) — verified architecture
+
+This section summarizes what was confirmed on the Zero board (see
+`../EXPLORATION_2026.md` and `../kids-science/how-it-works.md`). It supersedes
+any One S assumption above when working on the Zero.
+
+### 10.1 Verified facts
+
+| Item | Value |
+| --- | --- |
+| SoC / flash | ESP32-C3 rev0.4, 4 MB flash, 160 MHz, **no PSRAM** |
+| MicroPython | 1.19.1 (`3c2d0e8a6-dirty`, 2023-07-18) |
+| USB serial port | `/dev/cu.usbmodemAlphaPi2` (115200 8N1) |
+| Display | 5x5 LED matrix (25 LEDs), no color screen |
+| Keys | A / B / C, **direct GPIO 10 / 1 / 3**, `PULL_DOWN`, pressed = 1 |
+| Vendor modules | `controlBoard.mpy`, `basic.mpy`, `actuator.mpy`, `sensor.mpy` (`hal` also present) |
+| Co-processor link | UART1, baud ≈460800 (460929 actual), TX=GPIO8, RX=GPIO9 |
+| Co-processor duties | 5x5 LED matrix scrolling, audio `.dat` decoding/output |
+
+### 10.2 Board-side program shape (Zero)
+
+```python
+import time
+import controlBoard as cb
+from basic import DataStruct
+
+cb.led_show_string_async(DataStruct("HELLO").StringValue())  # non-blocking, one cycle
+cb.play("A.dat")                                             # stream audio via co-processor
+```
+
+- **Keys:** `cb.keys["A"].value()` etc. reads GPIO directly. `cb.Update()` copies
+  them into `status_list[0:3]`, but **continuous/polling `Update()` hangs the
+  co-processor** (even 20 Hz over time). Current app never calls `Update()`; it reads
+  keys at 10 Hz and triggers on the 0 -> 1 edge. Long-run hang needs a physical
+  USB replug to recover.
+- **Display:** `led_show_string_async(DataStruct(text).StringValue())` returns
+  immediately; the co-processor scrolls one pass (~3.5 s) and stops. Re-trigger
+  every 3.5 s from the main loop for continuous scrolling.
+- **Audio:** `cb.play("X.dat")` sends a pre-built file to the co-processor.
+  Board format is a private 8-bit unsigned PCM / mono / 22050 Hz WAV
+  (`fmt ` chunk 18 bytes, `data` at offset 46, no `LIST`). Host converts TTS WAV to
+  this format in `../audio/`; volume is gain applied to the 8-bit samples.
+- **REPL:** plain `print()` works over USB (unlike One S). Deployment uses
+  `code/host/deploy_c3.py <file>` (writes `repr()` of the file to `main.py`, then
+  `machine.reset()`); audio and other binaries use `upload_file.py` in 512-byte
+  base64 chunks (never one huge `repr()`).
+- **Firmware notes:** The Xiaozhi AI firmware repo (`shj4588/AlphaPi-STEM-XIAOZHI`,
+  V2.4.16) is built for this Zero board despite keeping "STEM" in its name. The
+  One S 4-in-1 firmware (radio/games) requires 2 MB PSRAM and **cannot** run here.
+
+### 10.3 Flash images (Zero, untracked)
+
+Paths are relative to this file (`code/`).
+
+| Path | Meaning |
+| --- | --- |
+| `../firmware_bin/alphapi_c3_full_4MB.bin` | first full 4 MB dump (original state) |
+| `../firmware_bin/alphapi_c3_patched.bin` | same + 36 bytes changed: `import demo07` disabled |
+| `firmware_bin/alphapi_c3_running_backup.bin` | mid-exploration full dump (listener `main.py`) |
+| `firmware_bin/alphapi_c3_safe.bin` | same + 10 bytes changed: `cb.Update()` commented (`#NOUPDATE00`) |
+| `../alphapi_zero_full_4MB.bin` (repo root) | 2026-12-15 23:05 backup of the current board (`hello_keys_c3` + A/B/C audio) |
+
+Flashing / dumping uses `esptool` from the project conda env (`alphapi`);
+see root `README.md` §6. The `read_flash` spellings in older notes are deprecated
+aliases of `read-flash` / `write-flash` in esptool 5.x.

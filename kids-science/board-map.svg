@@ -1,117 +1,197 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="Alpha Pi 板子上的小队伍：小灯脸、门铃按钮、喇叭嘴巴、大脑芯片和小助手">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" role="img" aria-label="Alpha Pi Zero 板子上的小队伍：上面 5x5 点阵，下面 A/B/C 按键，右侧 USB-C；大脑 ESP32-C3 连按钮，协处理器连点阵和喇叭">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
     </marker>
+    <marker id="arrowStart" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M10,0 L0,5 L10,10 z" fill="#4b5563"/>
+    </marker>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
     <style>
       .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
       .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
-      .sub { font-size: 17px; fill: #4b5563; }
+      .sub { font-size: 16px; fill: #4b5563; }
       .label { font-size: 18px; font-weight: 600; fill: #1f2937; }
       .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 12px; fill: #475569; }
       .num { font-size: 15px; font-weight: 700; fill: #ffffff; }
-      .line { stroke: #6b7280; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .key { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .wire { stroke: #6b7280; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .wireArrow { marker-end: url(#arrow); }
     </style>
   </defs>
 
-  <rect width="960" height="560" fill="#ffffff"/>
+  <rect width="960" height="700" fill="#ffffff"/>
   <text class="t title" x="40" y="48">一块板子，一个小机器人</text>
-  <text class="t sub" x="40" y="76">图里的 1～5 号，就是故事里出场的五位“队员”</text>
+  <text class="t sub" x="40" y="76">照着 Alpha Pi Zero 实物画：上面是灯，下面是键；1～5 号就是故事里出场的五位“队员”</text>
 
-  <!-- 板子 -->
-  <rect x="48" y="100" width="430" height="410" rx="22" fill="#eaf3ff" stroke="#6a9cf7" stroke-width="3"/>
-  <text class="t small" x="66" y="126">Alpha Pi 板子</text>
+  <!-- 板子外形 -->
+  <rect x="50" y="104" width="400" height="540" rx="26" fill="#eaf3ff" stroke="#6a9cf7" stroke-width="3"/>
+  <text class="t" x="72" y="136" font-size="16" font-weight="700" fill="#1f2937">Alpha Pi Zero</text>
+  <text class="t tiny" x="196" y="136">板面丝印 AlphaPi STEM</text>
 
-  <!-- 5x5 点阵 -->
-  <g transform="translate(92,150)">
-    <rect x="-8" y="-8" width="196" height="196" rx="12" fill="#dbe7f7"/>
-    <g fill="#374151">
-      <rect x="0" y="0" width="24" height="24" rx="5"/><rect x="34" y="0" width="24" height="24" rx="5"/><rect x="68" y="0" width="24" height="24" rx="5"/><rect x="102" y="0" width="24" height="24" rx="5"/><rect x="136" y="0" width="24" height="24" rx="5"/>
-      <rect x="0" y="34" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="34" y="34" width="24" height="24" rx="5"/><rect x="68" y="34" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="102" y="34" width="24" height="24" rx="5"/><rect x="136" y="34" width="24" height="24" rx="5" fill="#f59e0b"/>
-      <rect x="0" y="68" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="34" y="68" width="24" height="24" rx="5"/><rect x="68" y="68" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="102" y="68" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="136" y="68" width="24" height="24" rx="5" fill="#f59e0b"/>
-      <rect x="0" y="102" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="34" y="102" width="24" height="24" rx="5"/><rect x="68" y="102" width="24" height="24" rx="5" fill="#f59e0b"/><rect x="102" y="102" width="24" height="24" rx="5"/><rect x="136" y="102" width="24" height="24" rx="5" fill="#f59e0b"/>
-      <rect x="0" y="136" width="24" height="24" rx="5"/><rect x="34" y="136" width="24" height="24" rx="5"/><rect x="68" y="136" width="24" height="24" rx="5"/><rect x="102" y="136" width="24" height="24" rx="5"/><rect x="136" y="136" width="24" height="24" rx="5"/>
+  <!-- 5x5 点阵（在板子上方，按实物位置） -->
+  <g>
+    <rect x="160" y="150" width="180" height="180" rx="14" fill="#dbe7f7" stroke="#b7cdea"/>
+    <!-- 5x5 灯格：亮起的灯拼成一个字母 H -->
+    <g>
+      <rect x="179" y="169" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="209" y="169" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="239" y="169" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="269" y="169" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="299" y="169" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+
+      <rect x="179" y="199" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="209" y="199" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="239" y="199" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="269" y="199" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="299" y="199" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+
+      <rect x="179" y="229" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="209" y="229" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="239" y="229" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="269" y="229" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="299" y="229" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+
+      <rect x="179" y="259" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="209" y="259" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="239" y="259" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="269" y="259" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="299" y="259" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+
+      <rect x="179" y="289" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
+      <rect x="209" y="289" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="239" y="289" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="269" y="289" width="22" height="22" rx="5" fill="#374151"/>
+      <rect x="299" y="289" width="22" height="22" rx="5" fill="#fbbf24" filter="url(#glow)"/>
     </g>
-    <circle cx="180" cy="-14" r="15" fill="#f59e0b"/><text class="t num" x="174" y="-9">1</text>
+    <circle cx="346" cy="166" r="14" fill="#f59e0b"/><text class="t num" x="341" y="171">1</text>
   </g>
 
-  <!-- 小助手芯片 -->
-  <rect x="92" y="372" width="130" height="74" rx="12" fill="#d1fae5" stroke="#34d399" stroke-width="2"/>
-  <text class="t label" x="114" y="402">小助手</text>
-  <text class="t small" x="114" y="426">协处理器</text>
-  <circle cx="216" cy="366" r="15" fill="#10b981"/><text class="t num" x="210" y="371">5</text>
+  <!-- A / B / C 三个按键（在点阵正下方一排） -->
+  <g>
+    <rect x="110" y="354" width="60" height="60" rx="10" fill="#374151" stroke="#1f2937" stroke-width="2"/>
+    <circle cx="140" cy="384" r="20" fill="#111827" stroke="#6b7280" stroke-width="2"/>
+    <text class="t key" x="140" y="391" text-anchor="middle">A</text>
 
-  <!-- 大脑芯片 -->
-  <rect x="252" y="372" width="150" height="74" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-  <text class="t label" x="274" y="402">大脑</text>
-  <text class="t small" x="274" y="426">ESP32-C3</text>
-  <circle cx="396" cy="366" r="15" fill="#3b82f6"/><text class="t num" x="390" y="371">4</text>
+    <rect x="200" y="354" width="60" height="60" rx="10" fill="#374151" stroke="#1f2937" stroke-width="2"/>
+    <circle cx="230" cy="384" r="20" fill="#111827" stroke="#6b7280" stroke-width="2"/>
+    <text class="t key" x="230" y="391" text-anchor="middle">B</text>
 
-  <!-- 按钮 -->
-  <g transform="translate(252,272)">
-    <circle cx="0" cy="0" r="25" fill="#ffffff" stroke="#ef4444" stroke-width="3"/>
-    <circle cx="60" cy="0" r="25" fill="#ffffff" stroke="#f59e0b" stroke-width="3"/>
-    <circle cx="120" cy="0" r="25" fill="#ffffff" stroke="#22c55e" stroke-width="3"/>
-    <text class="t label" x="-8" y="7">A</text>
-    <text class="t label" x="52" y="7">B</text>
-    <text class="t label" x="112" y="7">C</text>
-    <circle cx="140" cy="-26" r="15" fill="#ef4444"/><text class="t num" x="134" y="-21">2</text>
+    <rect x="290" y="354" width="60" height="60" rx="10" fill="#374151" stroke="#1f2937" stroke-width="2"/>
+    <circle cx="320" cy="384" r="20" fill="#111827" stroke="#6b7280" stroke-width="2"/>
+    <text class="t key" x="320" y="391" text-anchor="middle">C</text>
+
+    <circle cx="356" cy="362" r="14" fill="#ef4444"/><text class="t num" x="351" y="367">2</text>
   </g>
 
-  <!-- 喇叭 -->
-  <g transform="translate(426,392)">
-    <path d="M0,10 L14,10 L28,-6 L28,34 L14,26 L0,26 z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
-    <path d="M34,-4 Q44,10 34,24" class="line" stroke="#b45309"/>
-    <path d="M42,-12 Q58,10 42,32" class="line" stroke="#b59e0b"/>
-    <circle cx="30" cy="-24" r="15" fill="#f59e0b"/><text class="t num" x="24" y="-19">3</text>
+  <!-- 右侧 USB-C 口（和实物一样在板子右边） -->
+  <g>
+    <text class="t tiny" x="436" y="278" text-anchor="end">USB-C</text>
+    <rect x="446" y="288" width="30" height="48" rx="7" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+    <rect x="452" y="296" width="18" height="32" rx="4" fill="#94a3b8"/>
   </g>
 
-  <!-- USB -->
-  <rect x="48" y="196" width="34" height="44" rx="5" fill="#9ca3af"/>
-  <text class="t small" x="26" y="220" transform="rotate(-90 26 220)">USB 线</text>
+  <!-- 左侧 P1 / P2 焊盘（实物位置） -->
+  <g>
+    <rect x="32" y="208" width="26" height="18" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+    <text class="t tiny" x="38" y="221" font-weight="700" fill="#78350f">P1</text>
+    <rect x="32" y="318" width="26" height="18" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+    <text class="t tiny" x="38" y="331" font-weight="700" fill="#78350f">P2</text>
+  </g>
 
-  <!-- 板上内部箭头 -->
-  <path class="line" d="M170 372 C160 340 180 320 190 316"/>
-  <path class="line" d="M252 405 L226 405"/>
+  <!-- 喇叭（板子右下角的小圆孔） -->
+  <g>
+    <rect x="74" y="462" width="14" height="28" rx="3" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+    <path d="M88,462 L108,448 L108,504 L88,490 z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+    <path d="M116,460 Q126,476 116,492" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M124,450 Q140,476 124,502" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="78" cy="442" r="14" fill="#f59e0b"/><text class="t num" x="73" y="447">3</text>
+  </g>
 
-  <!-- 右侧说明 -->
+  <!-- 大脑 ESP32-C3 与 协处理器（方块只示意信号关系） -->
+  <g>
+    <rect x="274" y="518" width="156" height="94" rx="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+    <text class="t label" x="292" y="558">大脑</text>
+    <text class="t small" x="292" y="584">ESP32-C3</text>
+    <circle cx="286" cy="512" r="14" fill="#3b82f6"/><text class="t num" x="281" y="517">4</text>
+
+    <rect x="70" y="518" width="160" height="94" rx="14" fill="#d1fae5" stroke="#34d399" stroke-width="2"/>
+    <text class="t label" x="88" y="558">小助手</text>
+    <text class="t small" x="88" y="584">协处理器</text>
+    <circle cx="216" cy="512" r="14" fill="#10b981"/><text class="t num" x="211" y="517">5</text>
+  </g>
+
+  <!-- 连线：按键（GPIO 10/1/3）→ 大脑 -->
+  <g class="wire">
+    <path d="M140,414 L140,440"/>
+    <path d="M230,414 L230,440"/>
+    <path d="M320,414 L320,440"/>
+    <path d="M140,440 L320,440"/>
+    <path class="wireArrow" d="M320,440 L320,518"/>
+  </g>
+  <circle cx="140" cy="440" r="3" fill="#6b7280"/>
+  <circle cx="230" cy="440" r="3" fill="#6b7280"/>
+  <circle cx="320" cy="440" r="3" fill="#6b7280"/>
+  <text class="t tiny" x="146" y="458">三根线：GPIO 10 / 1 / 3</text>
+
+  <!-- 连线：大脑 ↔ 协处理器（UART） -->
+  <g class="wire">
+    <path d="M274,566 L230,566" marker-end="url(#arrow)" marker-start="url(#arrowStart)"/>
+  </g>
+  <text class="t tiny" x="252" y="554" text-anchor="middle">UART</text>
+
+  <!-- 连线：协处理器 → 点阵 -->
+  <g class="wire">
+    <path class="wireArrow" d="M70,566 L60,566 L60,290 L160,290"/>
+  </g>
+
+  <!-- 连线：协处理器 → 喇叭 -->
+  <g class="wire">
+    <path class="wireArrow" d="M104,518 L104,494"/>
+  </g>
+
+  <!-- 连线：USB-C → 大脑 -->
+  <g class="wire">
+    <path class="wireArrow" d="M446,312 L438,312 L438,560 L432,560"/>
+  </g>
+
+  <!-- 右侧说明卡片 -->
   <g class="t">
     <g>
-      <rect x="530" y="112" width="380" height="66" rx="12" fill="#fff7ed" stroke="#fbbf24"/>
-      <circle cx="562" cy="145" r="15" fill="#f59e0b"/><text class="t num" x="556" y="150">1</text>
-      <text class="t label" x="590" y="127">5×5 小灯格 = 板子的“脸”</text>
-      <text class="t small" x="590" y="154">25 颗灯按格子图亮起，就能滚出 HELLO</text>
+      <rect x="520" y="132" width="400" height="76" rx="12" fill="#fff7ed" stroke="#fbbf24"/>
+      <circle cx="552" cy="168" r="15" fill="#f59e0b"/><text class="t num" x="546" y="173">1</text>
+      <text class="t label" x="580" y="156">5×5 小灯格 = 板子的“脸”</text>
+      <text class="t small" x="580" y="184">25 颗灯按格子亮起，就能滚出 HELLO</text>
     </g>
     <g>
-      <rect x="530" y="190" width="380" height="66" rx="12" fill="#fef2f2" stroke="#f87171"/>
-      <circle cx="562" cy="223" r="15" fill="#ef4444"/><text class="t num" x="556" y="228">2</text>
-      <text class="t label" x="590" y="217">A / B / C 按钮 = 门铃</text>
-      <text class="t small" x="590" y="244">按下接通，松开断开；各有一根线连到大脑</text>
+      <rect x="520" y="220" width="400" height="76" rx="12" fill="#fef2f2" stroke="#f87171"/>
+      <circle cx="552" cy="256" r="15" fill="#ef4444"/><text class="t num" x="546" y="261">2</text>
+      <text class="t label" x="580" y="244">A / B / C 按钮 = 门铃</text>
+      <text class="t small" x="580" y="272">按下接通、松开断开；三个键直连大脑</text>
     </g>
     <g>
-      <rect x="530" y="268" width="380" height="66" rx="12" fill="#fffbeb" stroke="#fbbf24"/>
-      <circle cx="562" cy="301" r="15" fill="#f59e0b"/><text class="t num" x="556" y="306">3</text>
-      <text class="t label" x="590" y="295">小喇叭 = 嘴巴</text>
-      <text class="t small" x="590" y="322">收到声音卡片，就念出“诶”“比”“西”</text>
+      <rect x="520" y="308" width="400" height="76" rx="12" fill="#fffbeb" stroke="#fbbf24"/>
+      <circle cx="552" cy="344" r="15" fill="#f59e0b"/><text class="t num" x="546" y="349">3</text>
+      <text class="t label" x="580" y="332">小喇叭 = 嘴巴</text>
+      <text class="t small" x="580" y="360">收到声音卡片，就念出“诶”“比”“西”</text>
     </g>
     <g>
-      <rect x="530" y="346" width="380" height="74" rx="12" fill="#eff6ff" stroke="#60a5fa" stroke-width="2"/>
-      <circle cx="562" cy="378" r="15" fill="#3b82f6"/><text class="t num" x="556" y="383">4</text>
-      <text class="t label" x="590" y="373">ESP32-C3 芯片 = 大脑</text>
-      <text class="t small" x="590" y="400">照着 MicroPython 清单做事，顺便看门铃</text>
+      <rect x="520" y="396" width="400" height="76" rx="12" fill="#eff6ff" stroke="#60a5fa" stroke-width="2"/>
+      <circle cx="552" cy="432" r="15" fill="#3b82f6"/><text class="t num" x="546" y="437">4</text>
+      <text class="t label" x="580" y="420">ESP32-C3 芯片 = 大脑</text>
+      <text class="t small" x="580" y="448">照着 MicroPython 清单做，还负责看按钮</text>
     </g>
     <g>
-      <rect x="530" y="432" width="380" height="74" rx="12" fill="#ecfdf5" stroke="#34d399" stroke-width="2"/>
-      <circle cx="562" cy="464" r="15" fill="#10b981"/><text class="t num" x="556" y="469">5</text>
-      <text class="t label" x="590" y="464">协处理器 = 小助手</text>
-      <text class="t small" x="590" y="491">帮大脑管灯、管声音，大脑就能腾出手</text>
+      <rect x="520" y="484" width="400" height="76" rx="12" fill="#ecfdf5" stroke="#34d399" stroke-width="2"/>
+      <circle cx="552" cy="520" r="15" fill="#10b981"/><text class="t num" x="546" y="525">5</text>
+      <text class="t label" x="580" y="508">协处理器 = 小助手</text>
+      <text class="t small" x="580" y="536">帮大脑管小灯和声音，大脑就能腾出手</text>
     </g>
   </g>
 
-  <!-- 指引线 -->
-  <path class="line" d="M290 215 C420 215 480 145 540 145"/>
-  <path class="line" d="M405 272 C470 272 500 260 540 260"/>
-  <path class="line" d="M448 418 C490 418 510 338 540 338"/>
-  <path class="line" d="M402 405 C470 405 500 430 540 430"/>
-  <path class="line" d="M222 420 C400 500 490 490 540 490"/>
+  <text class="t tiny" x="50" y="676">示意：点阵、按键、USB-C、P1/P2 均按实物位置绘制；两颗芯片的方块只表示信号关系，实物在板子另一面。</text>
 </svg>
