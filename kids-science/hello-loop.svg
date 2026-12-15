@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="HELLO 如何一直滚动：大脑把滚动任务交给小助手，每 3.5 秒再提醒一次">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#10b981"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 17px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .word { font-family: "Menlo", "Consolas", monospace; font-size: 22px; font-weight: 700; fill: #1d4ed8; }
+      .arrow { stroke: #4b5563; stroke-width: 2; fill: none; marker-end: url(#a); }
+      .blue { stroke: #3b82f6; stroke-width: 2.5; fill: none; marker-end: url(#ab); }
+      .green { stroke: #10b981; stroke-width: 2.5; fill: none; stroke-dasharray: 6 5; marker-end: url(#ag); }
+    </style>
+  </defs>
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text class="t title" x="40" y="48">HELLO 为什么停不下来？</text>
+  <text class="t sub" x="40" y="76">把字想成一列小火车：每一格换一张“灯光的照片”，看起来就在往前走</text>
+
+  <!-- 滚动帧 -->
+  <rect x="40" y="96" width="880" height="156" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text class="t small" x="58" y="120">小灯上的画面（每过一小会儿换一张）</text>
+  <g class="t">
+    <g transform="translate(60,136)">
+      <rect width="124" height="92" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+      <text class="word" x="24" y="56">HELLO</text>
+      <text class="small" x="26" y="80">第 1 张</text>
+    </g>
+    <path class="arrow" d="M188 182 L210 182"/>
+    <g transform="translate(214,136)">
+      <rect width="124" height="92" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+      <text class="word" x="24" y="56">ELLO</text>
+      <text class="small" x="26" y="80">往左一格</text>
+    </g>
+    <path class="arrow" d="M342 182 L364 182"/>
+    <g transform="translate(368,136)">
+      <rect width="124" height="92" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+      <text class="word" x="24" y="56">LLO</text>
+      <text class="small" x="26" y="80">继续走</text>
+    </g>
+    <path class="arrow" d="M496 182 L518 182"/>
+    <g transform="translate(522,136)">
+      <rect width="124" height="92" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+      <text class="word" x="24" y="56">LO</text>
+      <text class="small" x="26" y="80">快到头啦</text>
+    </g>
+    <path class="arrow" d="M650 182 L672 182"/>
+    <g transform="translate(676,136)">
+      <rect width="124" height="92" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+      <text class="word" x="24" y="56">O</text>
+      <text class="small" x="26" y="80">最后一格</text>
+    </g>
+    <path class="arrow" d="M804 182 L826 182"/>
+    <g transform="translate(830,136)">
+      <rect width="86" height="92" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+      <text class="word" x="14" y="56">HELLO</text>
+      <text class="small" x="14" y="80">又回来</text>
+    </g>
+  </g>
+
+  <!-- 两条泳道 -->
+  <rect x="40" y="272" width="880" height="220" rx="16" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="t lab" x="58" y="302">大脑</text>
+  <text class="t small" x="110" y="302">（一边看按钮，一边照顾小灯）</text>
+  <text class="t lab" x="58" y="418">小助手</text>
+  <text class="t small" x="122" y="418">（专门滚灯光的那个同学）</text>
+
+  <g class="t">
+    <rect x="58" y="316" width="244" height="64" rx="10" fill="#dbeafe" stroke="#3b82f6"/>
+    <text class="lab" x="76" y="342">说：“开始滚！”</text>
+    <text class="small" x="76" y="366">然后就去做自己的事</text>
+
+    <rect x="356" y="316" width="264" height="64" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text class="lab" x="374" y="342">每秒看按钮约 10 次</text>
+    <text class="small" x="374" y="366">完全不用管小灯</text>
+
+    <rect x="674" y="316" width="226" height="64" rx="10" fill="#dbeafe" stroke="#3b82f6"/>
+    <text class="lab" x="692" y="342">3.5 秒后喊：“再来！”</text>
+    <text class="small" x="692" y="366">像给转盘再推一把</text>
+
+    <rect x="58" y="432" width="244" height="44" rx="10" fill="#d1fae5" stroke="#10b981"/>
+    <text class="lab" x="76" y="460">滚完一圈，先停下</text>
+
+    <rect x="356" y="432" width="264" height="44" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+    <text class="lab" x="374" y="460">等着大脑的下一句提醒</text>
+
+    <rect x="674" y="432" width="226" height="44" rx="10" fill="#d1fae5" stroke="#10b981"/>
+    <text class="lab" x="692" y="460">收到提醒，再滚一圈！</text>
+  </g>
+
+  <path class="blue" d="M180 380 L180 428"/>
+  <path class="green" d="M218 428 C300 500 690 500 787 440"/>
+  <text class="t small" x="440" y="508">提醒一来，新一轮又开始 —— 所以 HELLO 永远不会停</text>
+</svg>

@@ -1,0 +1,268 @@
+# AlphaPi 板探索报告（2026-12-15 续探）
+
+## 0. 最重要的结论（先看这里）
+
+**当前 USB 上插着的板子，和 `REPORT.md` 里研究的那块不是同一块。**
+
+| 项目 | REPORT.md 里的板 | 当前插着的板 |
+| --- | --- | --- |
+| 产品 | AlphaPi **One S** | AlphaPi **原版 / STEM**（C3 版） |
+| 主控 | ESP32-S2 | **ESP32-C3** (rev0.4, 4MB XMC flash) |
+| MicroPython | 0c608f2f2, 2025-04-17 | **3c2d0e8a6-dirty, 2023-07-18** (1.19.1) |
+| 按键 | 4 个 A/B/C/D | **3 个 A/B/C** |
+| 串口 | `cu.usbmodemAlphaPi_ONES2` | **`/dev/cu.usbmodemAlphaPi2`** |
+| 屏幕 | ST7789 160×128 + 游戏 | 无屏，5×5 点阵 + 语音 |
+| 固件入口 | `forNewPy1_241113` | `controlBoard` / `ht_main` |
+
+`REPORT.md` 的所有结论（协处理器转发按键、base64 异常回读、四键映射）都针对 One S，
+**不适用于当前这块 C3 板**。本报告只讨论当前板。
+
+---
+
+## 1. 板子基本信息（实测）
+
+- 主控：ESP32-C3（QFN32，Wi-Fi + BLE，160MHz，4MB 内置 flash），MAC `64:e8:33:90:fc:70`
+- 固件：MicroPython 3c2d0e8a6-dirty on 2023-07-18；`print()` 可直接回读串口
+- 串口：`/dev/cu.usbmodemAlphaPi2`，115200 8N1
+- 协处理器：国产 MCU，经 UART1 通信（baud 460929≈460800，TX=GPIO8，RX=GPIO9），
+  负责录音/播放、5×5 点阵 LED、加速度计数据转发
+- 加速度计：SC7A20（I2C）
+- 三个按键：`hal.key_map = {'A': Pin(10), 'B': Pin(1), 'C': Pin(3)}`
+  （注意与网上 eggfly 仓库说的 A=10/B=20/C=21 不同，是新硬件批次改了引脚）
+
+板上文件（出厂）：`main.py`=`import ht_main; ht_main.start()`，
+模块 `controlBoard.mpy` / `basic.mpy` / `actuator.mpy` / `sensor.mpy` / `hal`，
+语音素材 `hello.dat` / `friend.dat` / `flip.dat` 等。
+
+---
+
+## 2. A/B/C 按键谜题：已破解
+
+### 2.1 旧结论为什么错
+
+板上 `demo07.py` 的注释声称"按键被协处理器私有化、GPIO 恒 0、键事件不上报"。
+这是**误判**，原因有二：
+
+1. 它用 `PULL_UP` 测试，但官方按键配置是 `PULL_DOWN`（按下=1）；
+2. 它调 `getStatus(DataStruct('1'/'2'))`，'1'/'2' 是录音/放音命令码，不是按键索引。
+
+### 2.2 反编译铁证
+
+把板上 `controlBoard.mpy`（11992 字节）拉下来反编译
+（工具：micropython `mpy-tool.py -d`，产物 `/tmp/cb_dis.txt`），
+`Update()` 函数字节码清楚显示：
+
+```python
+# controlBoard.Update() 反编译还原
+status_list[0] = keys['A'].value()   # GPIO 10
+status_list[1] = keys['B'].value()   # GPIO 1
+status_list[2] = keys['C'].value()   # GPIO 3
+```
+
+**按键直连 ESP32-C3 GPIO，经 `Update()` 刷新进 `status_list` 前 3 位，
+完全不经过协处理器。** 官方文档（eggfly 逆向仓库）也用
+`Pin(IN, PULL_DOWN)` 初始化、`UpdateButtonStatus()` 直读 GPIO，一致。
+
+### 2.3 正确的读取方法
+
+```python
+import controlBoard as cb
+from basic import DataStruct
+
+cb.Update()                       # 刷新状态；调用不要太快（见下）
+a, b, c = cb.status_list[0:3]     # 或 getStatus(DataStruct('0'/'1'/'2'))
+# 按下=1，松开=0
+```
+
+### 2.4 实测限制与已部署的监听器
+
+- 普通 GPIO 上拉读 1；按键脚 10/1/3 上拉仍读 0 → 这些脚被按键电路/硬件持续拉低，
+  必须用 `PULL_DOWN` + 读 1 的方式。
+- **重要教训（本次血泪）：持续调用 `Update()` 会累积让协处理器假死，串口彻底不应答，
+  软件复位无效，只能物理拔插 USB。** 不只是 >200Hz——即使 20Hz 长期运行也会卡死。
+  本次因此卡死两次，均靠 esptool 写修改镜像才救回。
+  → **结论：不要在常驻 main.py 里轮询 Update。按键检测应做成短时任务，
+    跑几秒就退出。**
+- 已写按键短时测试 `code/board/key_test.py`（跑 ~10 秒自动退出）与长期监听器
+  `code/board/key_listen_c3.py`（仅作参考，不要常驻）。**当前板上 main.py 已恢复为
+  不调用 Update 的安全状态**（监听器源码里 `cb.Update()` 已被替换为注释），
+  避免无人值守时再次卡死。要实测按键时，有人在场的短时窗口里运行 key_test.py。
+
+### 2.5 ✅ 按键实测闭环（2026-12-15 10:10 已完成）
+
+有人在场的短时窗口里运行 `code/board/key_probe_c3.py`（限时 60 秒、10Hz、
+经 `code/host/run_probe_c3.py` 启动），实测按 A/B/C，得到 **144 次按键变化**，
+记录存于板上 `keystore.txt`，样例：
+
+```
+KEYS A1 B0 C0 @12692ms   # A 按下
+KEYS A0 B0 C0 @12879ms   # A 松开
+KEYS A0 B1 C0 @13343ms   # B 按下
+KEYS A0 B0 C0 @13489ms   # B 松开
+KEYS A0 B0 C1 @13734ms   # C 按下
+KEYS A0 B0 C1 @13734ms   # ...
+=== PROBE END polls=494 changes=144 ===
+```
+
+**结论确认**：A/B/C 三键均可稳定读取，按下=1、松开=0，映射
+A=`status_list[0]`、B=`status_list[1]`、C=`status_list[2]`，与反编译推导完全一致。
+按键谜题至此**从反编译到物理实测完整闭环**。
+60 秒 10Hz 采集（494 次轮询）后板子 REPL 依然存活，证明短时任务方案可靠；
+常驻轮询才会累积卡死。
+
+复测方法（有人在场的短时窗口）：
+
+```bash
+cd <项目目录> && python3 code/host/run_probe_c3.py    # 采集 60 秒，期间按 A/B/C
+```
+
+跑完看输出里的 `KEYS A1 B0 C0` 行即可，映射 A=[0]、B=[1]、C=[2]。
+
+---
+
+## 3. 刷机与固件（网络检索结果）
+
+AlphaPi 有三个变体，固件不通用，务必对号入座：
+
+### 3.1 当前 C3 板可用
+
+- **小智 AI（STEM 版）**：`github.com/shj4588/AlphaPi-STEM-XIAOZHI`，
+  V2.4.16，单文件 Arduino `.ino` + 网页刷机器 `AlphaPi_Xiaozhi_Flasher_V2.4.16.html`。
+  - 刷机：Chrome/Edge 网页串口，C3 波特率固定 115200，分文件模式保留 NVS，
+    失败重新插拔 USB 重试、**不用按 BOOT**。
+  - 功能：按住 C 说话、5×5 点阵显示、小智官方/本地服务器切换、语音点歌/电台/有声书
+    （配 `MyXiaoZhi_MediaServer`）。
+  - 编译：Arduino ESP32 core 2.0.14（不要升 3.x），Huge APP 3MB No OTA。
+  - 注意：One 与 STEM 的 VID/PID 相同，一次只接一块板。
+
+### 3.2 仅 One S（S2）可用 —— 不适用当前板
+
+- **4in1 固件**：`github.com/mastomato/AlphaPi-OneS-4in1`，v2.1.1，
+  小智 + 4 个离线游戏 + **网络收音机** + 倒计时，基于 `78/xiaozhi-esp32`。
+  - 网络收音机：内置 54 台，仅支持 MP3 直链，AAC/HLS 不支持；
+    手机连热点 `AlphaPi-Desk` → `192.168.4.1` 可编辑电台列表。
+  - 硬依赖 2MB PSRAM；网页刷机或 `flash_cli.py`；进下载模式要按住 BOOT 上电。
+  - **当前是 C3 板、无 PSRAM，这个固件刷不进去。**
+
+### 3.3 原版 MicroPython / 逆向
+
+- 官网入口：`lingxi.hetao101.com/alphapi`
+- 逆向仓库：`github.com/eggfly/AlphaPi`（含 controlBoard 反编译产物、示例、旧固件全片镜像）
+- 第三方 OS：`github.com/liunix61/AlpahPi-OneS-School-OS`（红星学校 OS，One S 用 mpy 写的）
+
+---
+
+## 4. 本次对板子做的改动（可恢复）
+
+1. 端口名变化导致旧脚本失效 → 已把 `code/host/mp_serial.py` 的 PORT 改为自动探测。
+2. 探索中因 `Update()` 超频导致板子假死 → 用 esptool 写修改镜像救回：
+   把 flash 里 6 处 `import demo07\n` 等长替换为 `import time\n##`，禁用会自动卡死的 demo07。
+3. 把 `main.py` 换成**安全待机程序**（`code/board/main_safe_c3.py`，只 sleep、不调 Update），
+   覆盖原 `import ht_main; ht_main.start()`。已验证板子长期稳定、REPL 可用。
+   中途曾部署 20Hz 监听器，但持续 Update 会累积卡死协处理器，故弃用，改为待机。
+4. 新增工具脚本：`code/host/fetch_mpy.py`（拉模块）、`code/host/deploy_c3.py`（部署）、
+   `code/host/key_test.py` 与 `code/board/key_listen_c3.py`（按键测试/监听）。
+5. 反编译产物：`code/firmware_bin/*.mpy`（从板上拉取的原始模块）。
+
+**恢复出厂**：用 esptool 把备份的全片镜像写回即可（见下）。
+
+```bash
+python3 -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 write_flash 0x0 <备份镜像.bin>
+```
+
+备份镜像（均在 `code/firmware_bin/`）：
+- `alphapi_c3_running_backup.bin`：本次探索中途状态的完整 4MB 镜像（含监听器版 main.py）
+- `alphapi_c3_safe.bin`：禁用 Update 调用后的安全 4MB 镜像
+- `/tmp/alphapi_c3_backup_20261215.bin`：同上第一份的临时副本
+
+出版本报告时，板上运行的是 `main_safe_c3.py` 待机程序，工作稳定。
+
+---
+
+## 4.5 ✅ 应用：点阵 HELLO + A/B/C 按键发音（2026-12-15 11:20 完成）
+
+把板子做成一个可用的小应用：点阵滚动显示 `HELLO`，按 A/B/C 分别发音
+（girl_real 音色说"诶/比/西"）。**已部署并实测通过。**
+
+### 音频来源：本地 TTS Gateway
+- 服务：用户自建 `http://192.168.50.91:8080`（FastAPI，tts-gateway v0.1.0）。
+  GitHub 仓库 `hintcnuie/tts-gateway` 从本机访问 404（疑似私有），改为直接探 API：
+  `GET /` 返回端点列表，`/docs` 有 Swagger，`GET /voices` 列出音色。
+- 合成：`POST /tts`，JSON `{"text":"A","voice":"girl_real"}` → `audio/wav`
+  （24kHz/16bit/mono，RIFF WAV）。`girl_real` = 真人小女孩童声。
+  实测 A/B/C 三段 md5 不同、发音确实不同。
+- **音频格式坑（关键）**：板载 `play()` 播放器只认它自己的私有 WAV 格式，
+  普通 ffmpeg WAV 会播成"摩托车加速"噪音。首次用 16bit + LIST chunk 的 WAV 就翻车了。
+  对照板上原装 `hello.dat` 头反推出正确格式：
+  ```
+  fmt chunk=18, audiofmt=1, ch=1, rate=22050, byterate=22050,
+  blockalign=1, bits=8 (unsigned, 静音=0x80), cbSize=0, data@偏移44, 无 LIST chunk
+  ```
+  正确生成法：`ffmpeg -i X_24k.wav -ar 22050 -ac 1 -f u8 X_raw.u8` 得到裸 8bit PCM，
+  再手工拼 46 字节头（struct.pack）。  产物 `audio/{A,B,C}.dat`，头与 `hello.dat` 逐字节一致。11:26 重新部署后发音正常。
+- **字母发音坑（11:33 修复）**：TTS 对单个英文字母 "A"/"B"/"C" 会生成**两段发音**
+  （字母名 + 一个附加音，如"A 嘿""诶 B""D C"），听起来杂乱。
+  能量包络分析确认每段都是双峰。改用中文谐音字做 TTS 文本即可得到干净单音节：
+  **A→"欸"、B→"逼"、C→"西"**（均单峰）。已据此重新生成并上传，11:33 复测发音清晰。
+- **音色切换 news_f（11:39，用户要求）**：用户觉得童声谐音发音不佳，改用
+  `news_f`（真人新闻主播女声·播报腔）。**重要发现：音色不同，字母发音行为相反——**
+  `news_f` 直接读字母 "A"/"B"/"C" 就是干净单音节（peaks=1），而中文谐音字反而变双峰。
+  因此 `news_f` 直接用字母文本，读音最标准（诶/比/西）。
+  已重新生成 `audio/{A,B,C}.dat`（27/36/32KB，格式同上）并上传覆盖板载文件，
+  11:39 复位后程序正常运行（`HELLO keys ready, baseline= (0,0,0)`）。
+  - 音色对照结论：`girl_real`（童声）→ 字母双音节，需中文谐音；
+    `news_f`（新闻女声）→ 字母单音节，直接用字母。其他音色需各自实测。
+  - `GET /voices` 可用音色还有：`girl_jie`、`villain_m`、`little_girl_cute`、
+    `girl_english_gentle`、`boy_linjia_nanhai` 等，切换只需改 `text`/`voice` 重生成。
+- **音量增益 +40%（11:49，用户要求）**：音色满意但声音偏小，直接对 8bit unsigned PCM
+  的偏移做 1.4x 增益（`v=128+(x-128)*1.4`，钳位 0-255），零削波。
+  振幅范围 A: 50-206→19-237、B: 93-161→79-174、C: 87-159→71-171（B/C 原峰值偏低）。
+  重新封装上传覆盖，11:49 复位正常。**体积调节不用重新请求 TTS，直接改 raw u8 数据即可。**
+- **C 重读两遍 + 全体再 +30%（11:56，用户要求）**：用户希望按 C 时"西"读两遍。
+  做法：`C.dat` PCM 拼接两次、中间插 0.15s 静音（0x80），时长 1.47s→3.1s（68KB）。
+  三个音频在 1.4x 基础上再 ×1.3（总 1.82x），A 极轻微削波 4 点（0.01%）、B/C 无削波。
+  上传覆盖（C 134 块），11:56 复位正常。振幅 A 0-255、B 64-188、C 53-184。
+  - 注意：增益计算要基于原始 raw.u8 一次算到目标倍数（1.82x），不要拿已增益的 dat 再乘。
+
+- **HELLO 持续滚动（12:10，用户要求）**：用户希望点阵一直滚 HELLO，与按键无关。
+  反编译发现 `showString()` 是同步阻塞生成器（一圈约 3.7s，内部 time.sleep_ms，不调 Update 不卡死），
+  另有 **`led_show_string_async(data)` 异步版**：调用即返回，协处理器滚一圈后停（showIndex+1），
+  实测非阻塞且主循环可并行检测按键。
+  最终方案：主循环 10Hz 直读按键 + 每 3.5s 重触发一次 `led_show_string_async`，
+  实现 HELLO 无限滚动且按键响应不受阻。`hello_data = DataStruct("HELLO").StringValue()`（需 `from basic import DataStruct`）。
+  12:10 部署复位，`HELLO keys ready (infinite scroll)` 正常，运行 15s 无报错，showIndex 持续增长（滚动重触发生效）。
+
+### 板端程序 `code/board/hello_keys_c3.py`（已上传为 main.py）
+- 显示：`for _ in cb.showString("HELLO"): pass` 驱动生成器滚动。
+- 按键：**直读 `cb.keys[k].value()`** 上升沿检测，10Hz 轮询（100ms）。
+  → **重大改进：完全不调 `Update()`，彻底绕开之前"持续 Update 累积卡死协处理器"的坑。**
+  实测常驻运行 + 多次按键 + Ctrl-C 打断均正常，板子不再假死。
+- 发音：`cb.play("X.dat")` 一次性把板载私有格式 WAV 流式发给协处理器解码，低频安全。
+
+### 上传工具 `code/host/upload_file.py`
+- base64 分块（512B/块）+ 逐块确认，避免一次性大写入冲垮 raw REPL。
+  （曾因用 `repr()` 一次性塞 ~250KB 导致板子假死，需物理拔插 USB 恢复——教训。）
+  实测传一个 59KB 文件约 65 秒，稳定可靠。
+
+### 实测结果（11:20）
+```
+HELLO keys ready, baseline= (0, 0, 0)
+KEY A pressed -> A.wav
+KEY B pressed -> B.wav
+KEY C pressed -> C.wav
+```
+点阵滚动 HELLO、A/B/C 分别发音均正常；按键后 Ctrl-C 可立即打断进 REPL，
+证明直读方案长期稳定。板子当前运行此程序。
+
+---
+
+## 5. 后续建议
+
+1. ~~有人在场时按 A/B/C，读 `keystore.txt` 完成按键实测闭环。~~
+   ✅ 已于 2026-12-15 10:10 完成（144 次变化，A/B/C 全部验证，见 2.5 节）。
+2. 若想玩小智 AI：备份当前 flash 后，用 STEM V2.4.16 网页刷机工具刷入。
+3. 若想玩网络收音机：需要 One S（S2+PSRAM）硬件，当前 C3 板不支持该 4in1 固件。
+4. 全程未接触、未上传任何本机机密或敏感信息。
+5. ~~点阵 HELLO + 按键发音~~ ✅ 已完成并实测（见 4.5 节）。板上现运行 `hello_keys_c3.py`。
+   注意：音频是预生成上传的静态文件；若要"按一次键实时合成任意文本"，需让板子连 WiFi
+   （当前未配置）并在板端手写 HTTP（无 urequests，只有 usocket），成本较高，暂未做。

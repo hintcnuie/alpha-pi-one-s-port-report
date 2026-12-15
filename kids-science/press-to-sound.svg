@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="按下 A 按钮后，信号如何从门铃传到大脑，再变成喇叭里的声音；同时小灯继续滚动 HELLO">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 17px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .big { font-family: "Menlo", "Consolas", monospace; font-size: 22px; font-weight: 700; fill: #1d4ed8; }
+      .ar { stroke: #4b5563; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+      .blue { stroke: #3b82f6; stroke-width: 2.5; fill: none; marker-end: url(#arb); }
+    </style>
+  </defs>
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text class="t title" x="40" y="48">从一根门铃线，到一声“诶”</text>
+  <text class="t sub" x="40" y="76">按 A 的接力赛：每一步只做一件小事，所以板子来得及同时滚 HELLO</text>
+
+  <g class="t">
+    <rect x="46" y="112" width="158" height="104" rx="14" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+    <text class="lab" x="64" y="146">1. 手指按下 A</text>
+    <text class="small" x="64" y="174">门铃被按了一下</text>
+    <text class="small" x="64" y="198">“叮！”</text>
+
+    <rect x="230" y="112" width="158" height="104" rx="14" fill="#fff7ed" stroke="#fbbf24" stroke-width="2"/>
+    <text class="lab" x="248" y="146">2. 电线接通</text>
+    <text class="small" x="248" y="174">没按 = 0，按下 = 1</text>
+    <text class="big" x="248" y="202">0 → 1</text>
+
+    <rect x="414" y="112" width="158" height="104" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="2"/>
+    <text class="lab" x="432" y="146">3. 大脑来查看</text>
+    <text class="small" x="432" y="174">A 的线接在 10 号手指</text>
+    <text class="big" x="432" y="202">GPIO 10</text>
+
+    <rect x="598" y="112" width="158" height="104" rx="14" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+    <text class="lab" x="616" y="146">4. 只认那一瞬</text>
+    <text class="small" x="616" y="174">0 变成 1 的“上升沿”</text>
+    <text class="small" x="616" y="198">按住不放不重复</text>
+
+    <rect x="782" y="112" width="138" height="104" rx="14" fill="#ecfeff" stroke="#06b6d4" stroke-width="2"/>
+    <text class="lab" x="800" y="146">5. 拿声音卡片</text>
+    <text class="small" x="800" y="174">按 A 就拿</text>
+    <text class="big" x="800" y="202">A.dat</text>
+  </g>
+
+  <path class="ar" d="M206 164 L226 164"/>
+  <path class="ar" d="M390 164 L410 164"/>
+  <path class="ar" d="M574 164 L594 164"/>
+  <path class="ar" d="M758 164 L778 164"/>
+
+  <!-- 同时滚灯 -->
+  <rect x="394" y="278" width="198" height="76" rx="14" fill="#fff7ed" stroke="#f59e0b" stroke-width="2"/>
+  <text class="t lab" x="412" y="308">同时：小灯照旧滚</text>
+  <text class="t big" x="412" y="338">HELLO</text>
+  <path class="blue" d="M493 216 L493 274"/>
+
+  <!-- 声音接力下半段 -->
+  <rect x="742" y="278" width="178" height="76" rx="14" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+  <text class="t lab" x="760" y="308">6. 小助手翻译卡片</text>
+  <text class="t small" x="760" y="336">把数字变成声音</text>
+  <path class="ar" d="M851 216 L851 274"/>
+
+  <rect x="562" y="390" width="358" height="76" rx="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text class="t lab" x="580" y="420">7. 小喇叭说：“诶！”</text>
+  <text class="t small" x="580" y="448">B 拿 B.dat 说“比”，C 拿 C.dat 说“西——西”</text>
+  <path class="ar" d="M831 354 C831 372 780 386 741 400"/>
+
+  <text class="t small" x="46" y="400">大脑每秒看按钮约 10 次</text>
+  <text class="t small" x="46" y="426">它不用等小灯滚完，</text>
+  <text class="t small" x="46" y="452">因为滚灯是小助手的活。</text>
+  <text class="t small" x="46" y="492">小提示：一直按住 A 不放，声音也只会响一次——因为只有 0→1 那一下才算“按下”。</text>
+</svg>

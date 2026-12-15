@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="声音卡片的制作配方：TTS 生成声音，转成 22050Hz 单声道 8 位，贴 46 字节标签，放大音量，C 读两遍">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 17px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .code { font-family: "Menlo", "Consolas", monospace; font-size: 15px; font-weight: 600; fill: #1d4ed8; }
+      .ar { stroke: #4b5563; stroke-width: 2.5; fill: none; marker-end: url(#arr); }
+      .bad { stroke: #dc2626; stroke-width: 2.5; fill: none; marker-end: url(#arrr); stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text class="t title" x="40" y="48">把声音装进板子认识的“小瓶子”</text>
+  <text class="t sub" x="40" y="76">老师给的是大盒子，喇叭只认小瓶子：倒一倒、贴标签、拧大声，就完成了</text>
+
+  <!-- 主流程 -->
+  <g class="t">
+    <rect x="40" y="104" width="138" height="96" rx="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+    <text class="lab" x="56" y="136">1. 小纸条</text>
+    <text class="code" x="56" y="166">"A"</text>
+    <text class="small" x="56" y="190">音色 news_f</text>
+
+    <rect x="214" y="104" width="158" height="96" rx="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+    <text class="lab" x="230" y="136">2. 播音老师</text>
+    <text class="small" x="230" y="164">TTS Gateway</text>
+    <text class="small" x="230" y="188">念出字母 A</text>
+
+    <rect x="408" y="104" width="158" height="96" rx="14" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/>
+    <text class="lab" x="424" y="136">3. 普通 WAV</text>
+    <text class="small" x="424" y="164">大盒子：24kHz</text>
+    <text class="small" x="424" y="188">16 位，板子不认</text>
+
+    <rect x="602" y="104" width="158" height="96" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text class="lab" x="618" y="136">4. 倒进小瓶子</text>
+    <text class="small" x="618" y="164">22050 格 / 秒</text>
+    <text class="small" x="618" y="188">单声道、8 位</text>
+
+    <rect x="796" y="104" width="124" height="96" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+    <text class="lab" x="812" y="136">5. 贴小标签</text>
+    <text class="small" x="812" y="164">46 字节</text>
+    <text class="small" x="812" y="188">格式说明</text>
+  </g>
+
+  <path class="ar" d="M180 152 L210 152"/>
+  <path class="ar" d="M374 152 L404 152"/>
+  <path class="ar" d="M568 152 L598 152"/>
+  <path class="ar" d="M762 152 L792 152"/>
+
+  <!-- 错误分支 -->
+  <rect x="408" y="232" width="158" height="64" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text class="t lab" x="424" y="260">❌ 直接塞进去</text>
+  <text class="t small" x="424" y="284">听起来像摩托车</text>
+  <path class="bad" d="M487 200 L487 228"/>
+
+  <!-- 成品卡片 -->
+  <g class="t">
+    <rect x="330" y="322" width="300" height="88" rx="16" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+    <text class="lab" x="352" y="352">6. 声音卡片做好啦</text>
+    <text class="code" x="352" y="382">A.dat   B.dat   C.dat</text>
+    <text class="small" x="352" y="402">安静 = 数字 128，喇叭照着念</text>
+    <path class="ar" d="M858 200 C858 300 700 320 636 350"/>
+  </g>
+
+  <!-- 音量 -->
+  <rect x="40" y="322" width="250" height="88" rx="14" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+  <text class="t lab" x="58" y="352">音量旋钮：拧大 1.82 倍</text>
+  <text class="t small" x="58" y="378">把每个数字到 128 的距离</text>
+  <text class="t small" x="58" y="400">像橡皮筋一样拉长，声音更响</text>
+
+  <!-- C 的两次 -->
+  <rect x="660" y="322" width="260" height="88" rx="14" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text class="t lab" x="678" y="352">C 卡片的小秘密</text>
+  <text class="t small" x="678" y="378">西 ——（停 0.15 秒）—— 西</text>
+  <text class="t small" x="678" y="400">把同一段声音拼两遍</text>
+
+  <text class="t small" x="40" y="456">做音量、拼接这些事，不用再麻烦播音老师：直接在数字上改就好，像在乐高上多加几块。</text>
+  <text class="t small" x="40" y="490">真实配方在 ../EXPLORATION_2026.md 的 4.5 节：8bit unsigned、22050Hz、单声道、data 偏移 46、无 LIST 块。</text>
+</svg>
