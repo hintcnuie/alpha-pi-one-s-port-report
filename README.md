@@ -23,8 +23,8 @@
 | MicroPython | 1.19.1（2023-07-18 构建） | 2025-04-17 构建 |
 | 按键通路 | **按键直连 GPIO**：A=10、B=1、C=3，按下=1 | 按键由**协处理器扫描**，经 UART(TX3/RX0) 上报 |
 | 主要文档 | [`EXPLORATION_2026.md`](EXPLORATION_2026.md) | [`REPORT.md`](REPORT.md) |
-| Zero 入门科普文 | [`kids-science/zero-for-beginners.md`](kids-science/zero-for-beginners.md) | — |
-| 板子展示 | [`kids-science/one-s-showcase.md`](kids-science/one-s-showcase.md) | — |
+| 入门科普文 | [`kids-science/zero-for-beginners.md`](kids-science/zero-for-beginners.md) | [`kids-science/one-s-for-beginners.md`](kids-science/one-s-for-beginners.md) |
+| 板子展示 | — | [`kids-science/one-s-showcase.md`](kids-science/one-s-showcase.md) |
 
 ### 1.1 之前文档里的问题，在这里更正
 
@@ -172,11 +172,17 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 
 ### 5.2 Alpha Pi One S（S2 四键板）
 
-- 4in1 固件：`github.com/mastomato/AlphaPi-OneS-4in1`，v2.1.1，
-  含小智 + 4 个离线游戏 + 网络收音机 + 倒计时，基于 `78/xiaozhi-esp32`。
-- 硬依赖 **2MB PSRAM**；网络收音机只吃 MP3 直链，AAC/HLS 不支持。
-- 刷法：网页刷机器或 `flash_cli.py`；进下载模式要**按住 BOOT 上电**。
-- 手机连热点 `AlphaPi-Desk` → `192.168.4.1` 可编辑电台列表。
+- 4in1（现称 5合1）固件：`github.com/mastomato/AlphaPi-OneS-4in1`，
+  v2.1.1（2026-11-23），含小智 + 4 个离线游戏 + 网络收音机 + 倒计时/秒表 + 节拍器，
+  基于 `78/xiaozhi-esp32`、LVGL 9。发布页 `.../releases/tag/v2.1.1`。
+- 硬依赖 **2MB PSRAM**（One S V1.8 具备）；网络收音机内置 54 台，只吃 MP3 直链，
+  AAC/HLS 不支持；电台存在 NVS `desk_radio/list`，最多 64 台 / 3800 字节。
+- 刷法：`flash_cli.py --mode app`（只写 app 到 0x20000，保留配置）或
+  `--mode full`（整片 8MB，清空配置）；进下载模式要**按住 BOOT 上电**，
+  刷完必须 OFF→ON 硬重启。ESPF `esptool>=5,<6`。
+- 手机连热点 `AlphaPi-Desk`（无密码）→ `192.168.4.1` 可配 Wi-Fi / 电台 / 天气 / 按键。
+- 注意：虾哥 `shj4588/AlphaPi-STEM-XIAOZHI` 是给 **Zero/STEM（C3）** 的，
+  **不要刷到 One S**；One S 的小智就在上面的四合一固件里。
 
 ### 5.3 只是改程序，不需要整片刷
 
@@ -204,13 +210,19 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   read-flash 0x0 0x400000 zero_full_4MB.bin
 
-# Alpha Pi One S
+# Alpha Pi One S（注意：V1.8 实测是 8MB Flash + 2MB PSRAM，所以读 0x800000）
 python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
-  read-flash 0x0 0x400000 ones_full_4MB.bin
+  read-flash 0x0 0x800000 ones_full_8MB.bin
 ```
 
 本机实际保留过 Zero 的 `alphapi_c3_full_4MB.bin`、`alphapi_c3_safe.bin` 等镜像，
+以及 One S V1.8 的 `alphapi_one_s_v18_full_8MB.bin`（2026-12-16，MD5 `03c4217dab2c18eb3ad6f8c10a9d7c4a`），
 因体积较大未纳入本仓库。
+
+> **One S V1.8 实测身份**：`esptool flash-id` 读到 ESP32-S2R2 rev1.0、240MHz、
+> 8MB Flash（Quad）、内嵌 2MB PSRAM；USB 产品名 `AlphaPi_ONES`，
+> VID/PID `0x2f4e/0x0104`。这解释了为什么 4in1 / 小智这类吃 PSRAM 的固件能在它上面跑，
+> 而没有 PSRAM 的 Zero 不行。
 
 > **故障排查：`Failed to connect to ESP32-C3: No serial data received`**
 >
@@ -271,10 +283,12 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
 | `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（只讲 Zero，含三课与按键连线答疑） |
-| `kids-science/one-s-showcase.md` | 另一块板 One S 的游戏展示（从科普文拆出的独立短文） |
-| `kids-science/*.svg` | 科普文配套插图，含板子分工、滚动、按键、声音配方和 `program-flowchart.svg` 程序流程图 |
+| `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件） |
+| `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
+| `kids-science/*.svg` | 科普文配套插图；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
-| `code/board/` | 两块的板端程序；`hello_only_c3.py` 是 Zero 入门示例，`hello_keys_c3.py` 是当前应用 |
+| `code/board/` | 两块的板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
+| `code/host/` | 串口、部署、分块上传等主机工具；One S 部署用 `deploy_ones.py`（自动备份原 main.py） |
 | `code/host/` | 串口、部署、分块上传等主机工具 |
 | `code/firmware/` | One S 厂方可读固件副本 |
 | `code/firmware_bin/` | Zero 厂方 `.mpy`（`controlBoard/basic/actuator/sensor`）+ 探索中后期镜像 `alphapi_c3_running_backup.bin`、`alphapi_c3_safe.bin` |

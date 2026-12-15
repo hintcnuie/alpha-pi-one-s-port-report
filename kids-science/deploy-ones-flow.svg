@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-label="把代码送进 One S 的过程：写代码、快递员脚本送进板子、变成 main.py、开机自动运行">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 18px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 13px; fill: #6b7280; }
+      .code { font-family: "Menlo", "Consolas", monospace; font-size: 13px; fill: #1d4ed8; }
+      .ar { stroke: #6b7280; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+      .blue { stroke: #3b82f6; stroke-width: 2.5; fill: none; marker-end: url(#arb); }
+    </style>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">把清单交给小机器人</text>
+  <text class="t sub" x="40" y="74">四步走通“写代码 → 上传 → 运行”，以后每一课都照这条路</text>
+
+  <g class="t">
+    <rect x="40" y="120" width="196" height="210" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <circle cx="70" cy="152" r="15" fill="#3b82f6"/>
+    <text class="num" x="70" y="158" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+    <text class="lab" x="60" y="196">写清单</text>
+    <text class="small" x="60" y="224">在电脑里写</text>
+    <text class="small" x="60" y="248">hello_display</text>
+    <text class="small" x="60" y="272">_ones.py</text>
+    <text class="tiny" x="60" y="308">像写一张</text>
+    <text class="tiny" x="60" y="328">做事清单</text>
+
+    <rect x="272" y="120" width="196" height="210" rx="14" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="302" cy="152" r="15" fill="#22c55e"/>
+    <text class="num" x="302" y="158" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">2</text>
+    <text class="lab" x="292" y="196">快递员送</text>
+    <text class="small" x="292" y="224">deploy_ones.py</text>
+    <text class="tiny" x="292" y="252">先备份旧程序</text>
+    <text class="tiny" x="292" y="274">再送新的进去</text>
+    <text class="tiny" x="292" y="300">USB 线就是小路</text>
+    <text class="code" x="292" y="322">USB 串口</text>
+
+    <rect x="504" y="120" width="196" height="210" rx="14" fill="#fef9c3" stroke="#eab308" stroke-width="2"/>
+    <circle cx="534" cy="152" r="15" fill="#eab308"/>
+    <text class="num" x="534" y="158" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3</text>
+    <text class="lab" x="524" y="196">变成 main.py</text>
+    <text class="small" x="524" y="224">代码存进板子</text>
+    <text class="code" x="524" y="252">main.py</text>
+    <text class="tiny" x="524" y="282">这个名字很特别</text>
+    <text class="tiny" x="524" y="302">开机一定读它</text>
+    <text class="tiny" x="524" y="322">像每天的日课表</text>
+
+    <rect x="736" y="120" width="184" height="210" rx="14" fill="#faf5ff" stroke="#a855f7" stroke-width="2"/>
+    <circle cx="766" cy="152" r="15" fill="#a855f7"/>
+    <text class="num" x="766" y="158" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">4</text>
+    <text class="lab" x="756" y="196">开机自动跑</text>
+    <text class="small" x="756" y="224">屏幕亮起</text>
+    <text class="small" x="756" y="248">出现 HELLO</text>
+    <text class="tiny" x="756" y="282">叫醒屏幕</text>
+    <text class="tiny" x="756" y="302">涂色 → 写字</text>
+    <text class="tiny" x="756" y="322">完成！</text>
+
+    <line class="ar" x1="238" y1="225" x2="268" y2="225"/>
+    <line class="ar" x1="470" y1="225" x2="500" y2="225"/>
+    <line class="ar" x1="702" y1="225" x2="732" y2="225"/>
+  </g>
+
+  <rect x="40" y="370" width="880" height="66" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text class="t small" x="60" y="398">每开一次工：先 conda activate alphapi 走进“小房间”，确认串口名，再运行快递员脚本。</text>
+  <text class="t small" x="60" y="424">改一个字、重送一次，结果立刻变——这就是编程最好玩的地方。</text>
+</svg>

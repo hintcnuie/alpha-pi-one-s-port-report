@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" role="img" aria-label="刷固件就像给板子换一盒预制菜套餐：先备份旧照片、按住 BOOT 送新套餐进去、重启后板子拥有小智 AI、游戏、收音机等新本领">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 18px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 13px; fill: #6b7280; }
+      .ar { stroke: #6b7280; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+    </style>
+  </defs>
+  <rect width="960" height="500" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">给板子换一颗“大脑”</text>
+  <text class="t sub" x="40" y="74">刷固件 = 换一盒预制菜套餐：备份 → 送进去 → 重启，板子就会新本领</text>
+
+  <g class="t">
+    <rect x="40" y="120" width="250" height="180" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <circle cx="72" cy="154" r="15" fill="#3b82f6"/>
+    <text x="72" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+    <text class="lab" x="60" y="200">先拍“出厂照”</text>
+    <text class="small" x="60" y="230">备份整片 8MB</text>
+    <text class="code" x="60" y="258" font-family="Menlo,monospace" font-size="12" fill="#1d4ed8">read-flash</text>
+    <text class="tiny" x="60" y="282">刷坏了也能还原</text>
+
+    <rect x="355" y="120" width="250" height="180" rx="14" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+    <circle cx="387" cy="154" r="15" fill="#ef4444"/>
+    <text x="387" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">2</text>
+    <text class="lab" x="375" y="200">按住 BOOT 开机</text>
+    <text class="small" x="375" y="230">打开板子的“后门”</text>
+    <text class="small" x="375" y="254">关机 → 按住 → 开机</text>
+    <text class="tiny" x="375" y="282">等 2 秒再松手</text>
+
+    <rect x="670" y="120" width="250" height="180" rx="14" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="702" cy="154" r="15" fill="#22c55e"/>
+    <text x="702" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3</text>
+    <text class="lab" x="690" y="200">送新套餐进去</text>
+    <text class="code" x="690" y="230" font-family="Menlo,monospace" font-size="12" fill="#15803d">flash_cli.py</text>
+    <text class="small" x="690" y="254">只换主程序</text>
+    <text class="tiny" x="690" y="282">--mode app 保留设置</text>
+
+    <line class="ar" x1="292" y1="210" x2="350" y2="210"/>
+    <line class="ar" x1="607" y1="210" x2="665" y2="210"/>
+  </g>
+
+  <g class="t">
+    <rect x="40" y="340" width="880" height="120" rx="14" fill="#faf5ff" stroke="#a855f7" stroke-width="2"/>
+    <text class="lab" x="60" y="372">重启后，一块板子变出四种本领（四合一固件）</text>
+    <rect x="60" y="390" width="195" height="52" rx="10" fill="#ffffff" stroke="#c084fc" stroke-width="1.5"/>
+    <text class="small" x="157" y="412" text-anchor="middle">A · 小智 AI</text>
+    <text class="tiny" x="157" y="432" text-anchor="middle">会听话、能聊天</text>
+    <rect x="270" y="390" width="195" height="52" rx="10" fill="#ffffff" stroke="#c084fc" stroke-width="1.5"/>
+    <text class="small" x="367" y="412" text-anchor="middle">B · 四个小游戏</text>
+    <text class="tiny" x="367" y="432" text-anchor="middle">贪吃蛇、打砖块…</text>
+    <rect x="480" y="390" width="195" height="52" rx="10" fill="#ffffff" stroke="#c084fc" stroke-width="1.5"/>
+    <text class="small" x="577" y="412" text-anchor="middle">C · 网络收音机</text>
+    <text class="tiny" x="577" y="432" text-anchor="middle">54 个电台</text>
+    <rect x="690" y="390" width="210" height="52" rx="10" fill="#ffffff" stroke="#c084fc" stroke-width="1.5"/>
+    <text class="small" x="795" y="412" text-anchor="middle">D · 计时 / 节拍器</text>
+    <text class="tiny" x="795" y="432" text-anchor="middle">倒计时、秒表</text>
+  </g>
+
+  <text class="tiny" x="40" y="490">大坑提醒：虾哥 STEM 小智固件是给三键 Zero 的，别刷到这块四键 One S；One S 用小智就刷上面的四合一。</text>
+</svg>

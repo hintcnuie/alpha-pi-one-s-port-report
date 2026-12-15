@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img" aria-label="Alpha Pi One S 板子示意图：彩色屏幕在上，A、B、C、D 四个按键在下，大脑 ESP32-S2 与小助手协处理器分工合作，屏幕和喇叭由小助手管理">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 18px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 12px; fill: #6b7280; }
+      .num { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .ar { stroke: #4b5563; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+      .blue { stroke: #3b82f6; stroke-width: 2.5; fill: none; marker-end: url(#arb); }
+    </style>
+  </defs>
+  <rect width="960" height="620" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">板子上的小队伍</text>
+  <text class="t sub" x="40" y="74">四键彩屏板 One S：谁管什么，一看就明白</text>
+
+  <g class="t">
+    <rect x="70" y="110" width="420" height="440" rx="22" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="small" x="92" y="140">板子正面示意</text>
+
+    <rect x="130" y="160" width="300" height="190" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <rect x="146" y="176" width="268" height="158" rx="4" fill="#1e3a5f"/>
+    <text x="280" y="250" text-anchor="middle" font-family="Menlo,monospace" font-size="40" font-weight="700" fill="#93c5fd">HELLO</text>
+    <text class="tiny" x="280" y="316" text-anchor="middle">彩色屏幕 160×128 · 编号 1</text>
+
+    <rect x="96" y="392" width="94" height="70" rx="12" fill="#fee2e2" stroke="#f87171" stroke-width="2"/>
+    <text class="lab" x="143" y="436" text-anchor="middle">A</text>
+    <rect x="206" y="392" width="94" height="70" rx="12" fill="#dcfce7" stroke="#4ade80" stroke-width="2"/>
+    <text class="lab" x="253" y="436" text-anchor="middle">B</text>
+    <rect x="316" y="392" width="94" height="70" rx="12" fill="#dbeafe" stroke="#60a5fa" stroke-width="2"/>
+    <text class="lab" x="363" y="436" text-anchor="middle">C</text>
+    <rect x="426" y="392" width="48" height="70" rx="10" fill="#fef9c3" stroke="#facc15" stroke-width="2"/>
+    <text class="lab" x="450" y="436" text-anchor="middle">D</text>
+    <text class="tiny" x="280" y="490" text-anchor="middle">四个按钮 A / B / C / D · 编号 2</text>
+
+    <circle cx="96" cy="534" r="14" fill="#0ea5e9"/>
+    <text class="num" x="96" y="539" text-anchor="middle">3</text>
+    <text class="tiny" x="118" y="539">USB-C 口 · 和电脑说话</text>
+  </g>
+
+  <g class="t">
+    <rect x="560" y="110" width="360" height="112" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <circle cx="592" cy="150" r="16" fill="#3b82f6"/>
+    <text class="num" x="592" y="156" text-anchor="middle">4</text>
+    <text class="lab" x="618" y="150">大脑 · ESP32-S2</text>
+    <text class="small" x="578" y="182">动脑筋、跑程序、做决定</text>
+    <text class="small" x="578" y="206">240MHz · 自带 2MB 大书包(PSRAM)</text>
+
+    <rect x="560" y="244" width="360" height="112" rx="14" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="592" cy="284" r="16" fill="#22c55e"/>
+    <text class="num" x="592" y="290" text-anchor="middle">5</text>
+    <text class="lab" x="618" y="284">小助手 · 协处理器</text>
+    <text class="small" x="578" y="316">帮大脑管屏幕、喇叭、按钮</text>
+    <text class="small" x="578" y="340">通过“对讲机”(UART) 收消息</text>
+
+    <rect x="560" y="378" width="170" height="86" rx="14" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+    <text class="lab" x="645" y="416" text-anchor="middle">小喇叭</text>
+    <text class="tiny" x="645" y="442" text-anchor="middle">嘴巴 · 编号 6</text>
+
+    <rect x="750" y="378" width="170" height="86" rx="14" fill="#faf5ff" stroke="#a855f7" stroke-width="2"/>
+    <text class="lab" x="835" y="416" text-anchor="middle">小仓库</text>
+    <text class="tiny" x="835" y="442" text-anchor="middle">8MB Flash 存程序</text>
+  </g>
+
+  <g class="t">
+    <line class="blue" x1="490" y1="427" x2="560" y2="180"/>
+    <text class="tiny" x="500" y="300" fill="#3b82f6">按键经小助手上报</text>
+
+    <line class="ar" x1="740" y1="166" x2="740" y2="244"/>
+    <text class="tiny" x="748" y="210">UART 对讲机</text>
+
+    <line class="blue" x1="560" y1="300" x2="490" y2="255"/>
+    <line class="blue" x1="740" y1="300" x2="740" y2="378"/>
+    <text class="tiny" x="612" y="372" fill="#3b82f6">小助手驱动屏幕和喇叭</text>
+
+    <line class="ar" x1="490" y1="534" x2="560" y2="180" stroke-dasharray="6 5"/>
+    <text class="tiny" x="500" y="560">USB 传代码</text>
+  </g>
+
+  <text class="tiny" x="40" y="600">方块只表示“谁和谁配合”，真实芯片在板子背面；按键物理上连到协处理器，由它扫描后经 UART 告诉大脑。</text>
+</svg>
