@@ -201,12 +201,12 @@ python code/host/deploy_c3.py code/board/hello_only_c3.py
 敲完回车，屏幕上会唰唰唰跳出几行字，大概长这样：
 
 ```text
-deploy hello_only_c3.py -> main.py 306 chars
-write: b'WROTE 306'
+deploy hello_only_c3.py -> main.py 307 chars
+write: b'WROTE 307'
 reset: b''
 ```
 
-这三行你只要看懂一件事：**中间那行写着 `WROTE 306`，就是"写进去了，306 个字"。**
+这三行你只要看懂一件事：**中间那行写着 `WROTE 307`，就是"写进去了，307 个字"。**
 
 ![上传并运行的过程](deploy_c3_hello.gif)
 
@@ -347,7 +347,7 @@ python code/host/deploy_c3.py code/board/hello_only_c3.py
 - **用大写字母和数字最稳**。小写字母有时显示不出来，汉字更不行——25 个格子，笔画一多就塞不进去；
 - **别太长**。五个字母差不多是极限了，太长会滚很久。
 
-> 顺便说个彩蛋：仓库里这个文件现在写的是 `"2027"`，是过年时候改的。你打开看到数字别以为拿错了，改回 `HELLO` 就是本来的样子。
+> 改完一定要保存，再敲一遍命令。不重新送一遍，板子身上那份旧的还躺着呢，不会自己变。
 
 **为什么改一个字就能变？** 因为程序就是一份"做事清单"。你改了清单，再重新送一遍，板子就照新清单做。它自己不会变，全看你给它什么。
 
