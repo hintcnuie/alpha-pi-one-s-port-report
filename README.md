@@ -23,7 +23,8 @@
 | MicroPython | 1.19.1（2023-07-18 构建） | 2025-04-17 构建 |
 | 按键通路 | **按键直连 GPIO**：A=10、B=1、C=3，按下=1 | 按键由**协处理器扫描**，经 UART(TX3/RX0) 上报 |
 | 主要文档 | [`EXPLORATION_2026.md`](EXPLORATION_2026.md) | [`REPORT.md`](REPORT.md) |
-| 科普文 | [`kids-science/how-it-works.md`](kids-science/how-it-works.md) | — |
+| Zero 入门科普文 | [`kids-science/zero-for-beginners.md`](kids-science/zero-for-beginners.md) | — |
+| 板子展示 | [`kids-science/one-s-showcase.md`](kids-science/one-s-showcase.md) | — |
 
 ### 1.1 之前文档里的问题，在这里更正
 
@@ -269,8 +270,9 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | --- | --- |
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
-| `kids-science/how-it-works.md` | 面向小学生的 Zero 科普文 |
-| `kids-science/*.svg` | 科普文配套插图，含板子分工、滚动、按键、声音配方和代码运行流程图 |
+| `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（只讲 Zero，含三课与按键连线答疑） |
+| `kids-science/one-s-showcase.md` | 另一块板 One S 的游戏展示（从科普文拆出的独立短文） |
+| `kids-science/*.svg` | 科普文配套插图，含板子分工、滚动、按键、声音配方和 `program-flowchart.svg` 程序流程图 |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
 | `code/board/` | 两块的板端程序；`hello_only_c3.py` 是 Zero 入门示例，`hello_keys_c3.py` 是当前应用 |
 | `code/host/` | 串口、部署、分块上传等主机工具 |

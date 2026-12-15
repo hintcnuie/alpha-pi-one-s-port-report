@@ -7,7 +7,7 @@ host computer and the board exchange data over serial.
 > buttons A/B/C/D, color screen). They are **not** true for the Alpha Pi Zero.
 > Section 10 is the verified architecture of the **Alpha Pi Zero** (ESP32-C3,
 > three buttons A/B/C, 5x5 LED matrix). See also the root
-> [`../README.md`](../README.md), [`../kids-science/how-it-works.md`](../kids-science/how-it-works.md)
+> [`../README.md`](../README.md), [`../kids-science/zero-for-beginners.md`](../kids-science/zero-for-beginners.md)
 > and the raw exploration record [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md).
 
 ## 1. Overview
@@ -273,7 +273,7 @@ The board programs were added in this order, each one narrowing the question:
 ## 10. Alpha Pi Zero (ESP32-C3) — verified architecture
 
 This section summarizes what was confirmed on the Zero board (see
-`../EXPLORATION_2026.md` and `../kids-science/how-it-works.md`). It supersedes
+`../EXPLORATION_2026.md` and `../kids-science/zero-for-beginners.md`). It supersedes
 any One S assumption above when working on the Zero.
 
 ### 10.1 Verified facts
