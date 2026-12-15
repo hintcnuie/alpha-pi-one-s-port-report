@@ -5,8 +5,15 @@ import os, termios, time, sys, ast
 import glob as _glob
 
 def _detect_port():
-    # 端口名会随固件/系统变化，优先精确匹配 AlphaPi，再退到 usbmodem
-    for pat in ("/dev/cu.usbmodemAlphaPi*", "/dev/cu.usbmodem*"):
+    # 端口名会随固件/系统变化。若同时插着多块板，按优先级选择，避免误刷/误连。
+    # 需要操作 Mini 时，可在调用方显式设置 m.PORT = "/dev/cu.usbmodemAlphaPi_MINI2"。
+    for pat in (
+        "/dev/cu.usbmodemAlphaPi_ONES2*",
+        "/dev/cu.usbmodemAlphaPi2*",
+        "/dev/cu.usbmodemAlphaPi_MINI2*",
+        "/dev/cu.usbmodemAlphaPi*",
+        "/dev/cu.usbmodem*",
+    ):
         hits = sorted(_glob.glob(pat))
         if hits:
             return hits[0]

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="循迹小车两眼判断示意图：左眼看黑线向左修，右眼看黑线向右修，两边都白则直行，两边都黑则停车">
+  <defs>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 17px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 12px; fill: #6b7280; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">两只"眼睛"怎样看黑线？</text>
+  <text class="t sub" x="40" y="74">循迹 = 看地面颜色 → 比较左右 → 调整轮子</text>
+
+  <!-- 情况1 -->
+  <g class="t">
+    <rect class="card" x="40" y="110" width="210" height="330" rx="16"/>
+    <text class="lab" x="145" y="146" text-anchor="middle">情况一：直直走</text>
+    <circle cx="105" cy="190" r="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="185" cy="190" r="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="tiny" x="105" y="195" text-anchor="middle">白</text>
+    <text class="tiny" x="185" y="195" text-anchor="middle">白</text>
+    <path d="M145 225 L145 330" stroke="#334155" stroke-width="10"/>
+    <text class="small" x="145" y="360" text-anchor="middle">两边都没看到黑线</text>
+    <text class="small" x="145" y="392" text-anchor="middle">左右轮一样快 → 直行</text>
+  </g>
+
+  <!-- 情况2 -->
+  <g class="t">
+    <rect class="card" x="270" y="110" width="210" height="330" rx="16"/>
+    <text class="lab" x="375" y="146" text-anchor="middle">情况二：向左修</text>
+    <circle cx="335" cy="190" r="16" fill="#1f2937"/>
+    <circle cx="415" cy="190" r="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="tiny" x="335" y="195" text-anchor="middle" fill="#ffffff">黑</text>
+    <text class="tiny" x="415" y="195" text-anchor="middle">白</text>
+    <path d="M375 225 L350 330" stroke="#334155" stroke-width="10"/>
+    <text class="small" x="375" y="360" text-anchor="middle">左眼看到黑线</text>
+    <text class="small" x="375" y="392" text-anchor="middle">左边慢、右边快 → 左转</text>
+  </g>
+
+  <!-- 情况3 -->
+  <g class="t">
+    <rect class="card" x="500" y="110" width="210" height="330" rx="16"/>
+    <text class="lab" x="605" y="146" text-anchor="middle">情况三：向右修</text>
+    <circle cx="565" cy="190" r="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="645" cy="190" r="16" fill="#1f2937"/>
+    <text class="tiny" x="565" y="195" text-anchor="middle">白</text>
+    <text class="tiny" x="645" y="195" text-anchor="middle" fill="#ffffff">黑</text>
+    <path d="M605 225 L630 330" stroke="#334155" stroke-width="10"/>
+    <text class="small" x="605" y="360" text-anchor="middle">右眼看到黑线</text>
+    <text class="small" x="605" y="392" text-anchor="middle">右边慢、左边快 → 右转</text>
+  </g>
+
+  <!-- 情况4 -->
+  <g class="t">
+    <rect class="card" x="730" y="110" width="190" height="330" rx="16"/>
+    <text class="lab" x="825" y="146" text-anchor="middle">情况四：停下</text>
+    <circle cx="785" cy="190" r="16" fill="#1f2937"/>
+    <circle cx="865" cy="190" r="16" fill="#1f2937"/>
+    <text class="tiny" x="785" y="195" text-anchor="middle" fill="#ffffff">黑</text>
+    <text class="tiny" x="865" y="195" text-anchor="middle" fill="#ffffff">黑</text>
+    <path d="M825 225 L825 310" stroke="#334155" stroke-width="10"/>
+    <rect x="790" y="315" width="70" height="26" rx="6" fill="#fecaca" stroke="#ef4444"/>
+    <text class="small" x="825" y="360" text-anchor="middle">两边都看到黑线</text>
+    <text class="small" x="825" y="392" text-anchor="middle">先停车，别冲出赛道</text>
+  </g>
+
+  <text class="tiny" x="40" y="490">注意：黑线到底是高电平还是低电平，不同传感器不一样；写程序前要用探针读数确认。</text>
+</svg>

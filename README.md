@@ -1,17 +1,16 @@
 # Alpha Pi 板子探索仓库
 
-本仓库记录了两块 **不同** 的 HETAO / 核桃编程 Alpha Pi 教育板的探索、开发和刷机资料。
-**先确认你手上的是哪一块，再看对应文档。** 本仓库里最近这次“点阵 HELLO + A/B/C 发音”
-探索的是 **Alpha Pi Zero**。
+本仓库记录了三块 **不同** 的 HETAO / 核桃编程 Alpha Pi 教育板的探索、开发和刷机资料。
+**先确认你手上的是哪一块，再看对应文档。** 最新加入的是带轮子的 **Alpha Pi Mini 循迹小车**。
 
-| Alpha Pi Zero（本文主角） | Alpha Pi One S（另一块） |
-| --- | --- |
-| ![Alpha Pi Zero](images/08-alphapi-zero.png) | ![Alpha Pi One S](images/07-alphapi-one-s.jpg) |
-| 5×5 点阵 + A/B/C 三键 + USB-C（右侧） | 160×128 彩屏 + A/B/C/D 四键 |
+| Alpha Pi Zero | Alpha Pi One S | Alpha Pi Mini（最新） |
+| --- | --- | --- |
+| ![Alpha Pi Zero](images/08-alphapi-zero.png) | ![Alpha Pi One S](images/07-alphapi-one-s.jpg) | ![Alpha Pi Mini](images/09-alphapi-mini-top.jpg) |
+| 5×5 点阵 + A/B/C 三键 + USB-C（右侧） | 160×128 彩屏 + A/B/C/D 四键 | 两轮小车 + A/B 两键 + 循迹探头 |
 
 ---
 
-## 1. 两块板子，千万别混
+## 1. 三块板子，千万别混
 
 | 项目 | Alpha Pi Zero（本次探索对象） | Alpha Pi One S |
 | --- | --- | --- |
@@ -25,6 +24,23 @@
 | 主要文档 | [`EXPLORATION_2026.md`](EXPLORATION_2026.md) | [`REPORT.md`](REPORT.md) |
 | 入门科普文 | [`kids-science/zero-for-beginners.md`](kids-science/zero-for-beginners.md) | [`kids-science/one-s-for-beginners.md`](kids-science/one-s-for-beginners.md) |
 | 板子展示 | — | [`kids-science/one-s-showcase.md`](kids-science/one-s-showcase.md) |
+
+### 1.0 Alpha Pi Mini（第三块板，探索中）
+
+| 项目 | Alpha Pi Mini |
+| --- | --- |
+| 形态 | 两轮差速循迹小车，黄色减速箱 + 轮胎 |
+| 主控 | ESP32-C3 QFN32 rev0.4，4MB Flash，160MHz |
+| 串口 | `/dev/cu.usbmodemAlphaPi_MINI2` |
+| 已确认 | USB 厂商 HETAO / 产品 AlphaPi_MINI；板面丝印 `HT-CT_AlphaPi_Mini V1.0 20240704`；A/B 按键、循迹探头、USB、电池盒、LEGO 孔位 |
+| 未确认 | GPIO 映射、电机驱动、循迹电平、厂方 API、完整 Flash 备份、REPL 恢复方式 |
+| 探索记录 | [`EXPLORATION_ALPHA_PI_MINI.md`](EXPLORATION_ALPHA_PI_MINI.md) |
+| 入门科普文 | [`kids-science/mini-for-beginners.md`](kids-science/mini-for-beginners.md) |
+| 安全探针 | [`code/host/probe_mini_safe.py`](code/host/probe_mini_safe.py) |
+| 巡线模板 | [`code/board/mini_line_follower_template.py`](code/board/mini_line_follower_template.py) |
+
+> Mini 当前状态：USB 能识别、芯片身份能读到一次，但后续串口/下载模式无响应。
+> 需要物理断电拔插或按住板上按键再上电后才能继续。不要在没有完整备份前写 `main.py` 或刷机。
 
 ### 1.1 之前文档里的问题，在这里更正
 
@@ -46,7 +62,8 @@
 
 ## 2. 基本情况与架构
 
-两块板都跑 MicroPython，都由电脑通过 USB 串口上传 `main.py`，但硬件分层完全不同。
+Zero 与 One S 都已确认跑 MicroPython，并通过 USB 串口上传 `main.py`，但硬件分层完全不同。
+Mini 同为 ESP32-C3、大概率也是 MicroPython 生态，但 REPL 尚未恢复，仍不能确认其上传方式。
 
 ```mermaid
 flowchart TB

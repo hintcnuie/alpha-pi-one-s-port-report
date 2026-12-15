@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img" aria-label="Alpha Pi Mini 小车结构示意图：ESP32-C3 大脑、A/B 按键、循迹传感器、左右电机和电池盒的分工">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 17px; fill: #4b5563; }
+      .lab { font-size: 18px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .tiny { font-size: 12px; fill: #6b7280; }
+      .ar { stroke: #4b5563; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+      .blue { stroke: #3b82f6; stroke-width: 2.5; fill: none; marker-end: url(#arb); }
+      .red { stroke: #dc2626; stroke-width: 2.5; fill: none; marker-end: url(#arr); }
+    </style>
+  </defs>
+  <rect width="960" height="620" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">Mini 小车上的小队伍</text>
+  <text class="t sub" x="40" y="74">输入 → 大脑判断 → 输出，小车就会自己跑</text>
+
+  <!-- 小车俯视示意 -->
+  <g class="t">
+    <rect x="70" y="110" width="430" height="440" rx="26" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="small" x="92" y="140">俯视示意（不是精确尺寸图）</text>
+
+    <!-- 左右轮 -->
+    <rect x="88" y="190" width="42" height="180" rx="14" fill="#1f2937"/>
+    <rect x="440" y="190" width="42" height="180" rx="14" fill="#1f2937"/>
+    <text class="tiny" x="109" y="390" text-anchor="middle">左轮</text>
+    <text class="tiny" x="461" y="390" text-anchor="middle">右轮</text>
+
+    <!-- 黄色减速箱 -->
+    <rect x="130" y="220" width="96" height="120" rx="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <rect x="344" y="220" width="96" height="120" rx="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <text class="small" x="178" y="290" text-anchor="middle">左电机</text>
+    <text class="small" x="392" y="290" text-anchor="middle">右电机</text>
+
+    <!-- 主板 -->
+    <rect x="190" y="150" width="190" height="290" rx="14" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <rect x="246" y="204" width="78" height="58" rx="8" fill="#1e293b" stroke="#64748b"/>
+    <text class="tiny" x="285" y="236" text-anchor="middle" fill="#e2e8f0">ESP32-C3</text>
+    <text class="tiny" x="285" y="253" text-anchor="middle" fill="#94a3b8">大脑</text>
+
+    <rect x="212" y="286" width="60" height="50" rx="10" fill="#fee2e2" stroke="#f87171" stroke-width="2"/>
+    <text class="lab" x="242" y="318" text-anchor="middle">A</text>
+    <rect x="298" y="286" width="60" height="50" rx="10" fill="#dcfce7" stroke="#4ade80" stroke-width="2"/>
+    <text class="lab" x="328" y="318" text-anchor="middle">B</text>
+
+    <rect x="220" y="370" width="130" height="46" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text class="small" x="285" y="399" text-anchor="middle">USB / 电池</text>
+
+    <!-- 前方循迹探头 -->
+    <circle cx="245" cy="136" r="18" fill="#111827" stroke="#4b5563" stroke-width="2"/>
+    <circle cx="325" cy="136" r="18" fill="#111827" stroke="#4b5563" stroke-width="2"/>
+    <text class="tiny" x="245" y="141" text-anchor="middle" fill="#f9fafb">左眼</text>
+    <text class="tiny" x="325" y="141" text-anchor="middle" fill="#f9fafb">右眼</text>
+    <text class="small" x="285" y="112" text-anchor="middle">循迹传感器</text>
+  </g>
+
+  <!-- 信息流 -->
+  <g class="t">
+    <rect x="560" y="120" width="340" height="118" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+    <text class="lab" x="584" y="154">① 输入：它看见什么？</text>
+    <text class="small" x="584" y="184">循迹探头看黑线 / 白线</text>
+    <text class="small" x="584" y="210">A、B 按键告诉你"开始 / 停止"</text>
+
+    <rect x="560" y="270" width="340" height="118" rx="18" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+    <text class="lab" x="584" y="304">② 判断：大脑怎么做？</text>
+    <text class="small" x="584" y="334">左眼看黑 → 往左修</text>
+    <text class="small" x="584" y="360">右眼看黑 → 往右修</text>
+
+    <rect x="560" y="420" width="340" height="118" rx="18" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+    <text class="lab" x="584" y="454">③ 输出：它怎么动？</text>
+    <text class="small" x="584" y="484">左右电机转不同速度 → 转弯</text>
+    <text class="small" x="584" y="510">灯 / 蜂鸣器 → 提示状态</text>
+  </g>
+
+  <path class="blue" d="M500 180 C530 180 540 180 560 180"/>
+  <path class="ar" d="M730 238 L730 270"/>
+  <path class="red" d="M730 388 L730 420"/>
+
+  <text class="tiny" x="40" y="590">说明：照片丝印显示 HT-CT_AlphaPi_Mini V1.0；GPIO 编号与传感器电平尚未实测，图中只画功能关系。</text>
+</svg>

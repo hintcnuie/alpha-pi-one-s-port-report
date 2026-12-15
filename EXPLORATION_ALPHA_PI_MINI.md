@@ -1,0 +1,320 @@
+# Alpha Pi Mini 探索记录
+
+日期：2026-12-16  
+状态：**身份已确认；核心玩法已根据实物结构确认；GPIO 与 API 待板载 REPL 恢复后实测。**
+
+这块板是用户新提供的第三块 Alpha Pi 板：**Alpha Pi Mini**。它和 Zero、One S 都不同：
+它不是"小灯板"或"彩屏板"，而是一辆带两个减速电机和轮胎的**循迹小车底盘**。
+
+---
+
+## 1. 已证实：板子身份与大脑
+
+### 1.1 USB 身份
+
+macOS 识别到：
+
+```text
+/dev/cu.usbmodemAlphaPi_MINI2
+USB Vendor Name: HETAO
+USB Product Name: AlphaPi_MINI
+USB Serial Number: AlphaPi_MINI
+idVendor  = 12110 (0x2F4E)
+idProduct = 263   (0x0107)
+```
+
+查询命令：
+
+```bash
+ioreg -p IOUSB -l -w0 | grep -i -B 5 -A 12 -E 'AlphaPi|MINI|ESP32'
+ls -l /dev/cu.usbmodem*
+```
+
+### 1.2 芯片与 Flash
+
+用项目专用 conda 环境里的 esptool 5.7.0 读取到一次完整身份信息：
+
+```text
+Chip type:          ESP32-C3 (QFN32) (revision v0.4)
+Features:           Wi-Fi, BT 5 (LE), Single Core, 160MHz,
+                    Embedded Flash 4MB (XMC)
+Crystal frequency:  40MHz
+MAC:                34:cd:b0:43:dd:f0
+```
+
+对应命令（只读）：
+
+```bash
+conda activate alphapi
+python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
+```
+
+> 注意：后来再次尝试 `read-flash` 时，板子返回 `No serial data received`。
+> 这和之前 Zero / One S 协处理器假死类似：当前应用可能占用了 USB CDC，
+> 或者芯片尚未进入下载模式。此时不要反复刷机，先尝试物理断电/重新插拔。
+
+### 1.3 板面丝印与结构（来自用户照片）
+
+照片：`images/09-alphapi-mini-top.jpg`、`images/10-alphapi-mini-bottom.jpg`。
+
+从照片可以直接读到：
+
+- 主板丝印：`HT-CT_AlphaPi_Mini V1.0 20240704`。
+- 大脑位置标有 `ESP32-C3`。
+- 左右各一个**黄色减速箱 + 黑色轮胎**，构成两轮差速小车。
+- 板前方伸出两个黑色探头，板面印有"循迹传感器"，用于检测地面黑线。
+- 有 **A / B 两个轻触按键**。
+- 有 **USB 接口** 和 **电源开关**。
+- 有 2 节 **1.5V AA 电池**的电池盒（电池节数从电池仓与丝印推断，实际供电电压待确认）。
+- 板边有多组 LEGO 兼容孔位，可以拼装传感器支架、结构件。
+- 丝印有"左前 / 右前 / 左后 / 右后"等方向提示（供组装与接线参考）。
+- 板上有蜂鸣器/声音器件、LED 指示与若干接口座（具体型号待确认）。
+
+---
+
+## 2. 较可信推测：它怎么动起来
+
+> 以下不是官方 API 声明，而是根据实物结构与 ESP32-C3 常规用法推断。
+
+### 2.1 两轮差速
+
+Mini 有两个独立电机，分别驱动左右轮：
+
+| 左右轮速度 | 小车动作 |
+|---|---|
+| 左 = 右，向前 | 直行 |
+| 左 = 右，向后 | 后退 |
+| 左慢 / 右快 | 向左转 |
+| 左快 / 右慢 | 向右转 |
+| 左 = -右 | 原地旋转 |
+
+这就是"差速底盘"：不需要方向盘，靠两边轮子速度不同来转弯。
+
+### 2.2 循迹传感器
+
+板前两个探头向下/向前探测地面。常见反射式红外传感器逻辑是：
+
+- 照到白线/白纸：反射强，输出一种电平；
+- 照到黑线：反射弱，输出相反电平。
+
+两个探头就像小车的两只"眼睛"：
+
+| 左眼 | 右眼 | 常见处理方式 |
+|---|---|---|
+| 白 | 白 | 直行 |
+| 黑 | 白 | 向左修正 |
+| 白 | 黑 | 向右修正 |
+| 黑 | 黑 | 停车/寻找黑线 |
+
+**注意**：黑线对应高电平还是低电平因模块而异，必须现场读数确认，不能直接写死。
+
+### 2.3 MicroPython 与厂方封装
+
+Zero 已知使用 MicroPython，并有 `actuator`、`controlBoard`、`sensor`、`basic` 等厂方模块。
+Mini 同为 HETAO / ESP32-C3，因此**可能**也跑 MicroPython 并有类似工具箱。
+
+但公开资料与本地备份都没有 Mini 的官方手册/API，不能直接假设：
+
+- `sensor.read_infrared_sensor()` 是否存在；
+- 电机函数名是否是 `set_motor()`；
+- A/B 按键 GPIO 是否与 Zero 相同；
+- 蜂鸣器声音文件是否兼容 Zero。
+
+这些列为"待实测"。
+
+---
+
+## 3. 未知待实测
+
+1. Mini 当前固件是否能进入 MicroPython REPL；USB CDC 被应用占用时需要物理断电/拔插或进入下载模式。
+2. 完整 4MB Flash 备份尚未成功生成；`read-flash` 需在板子可靠进入下载模式后重做。
+3. 电池数量与供电电压（照片显示两节 AA 电池仓，但正接/反接与稳压电路待查）。
+4. 电机驱动芯片型号、GPIO 编号、PWM 频率、转向极性。
+5. 循迹探头数量、输出电平、采样阈值。
+6. A/B 按键的 GPIO 与按下电平。
+7. 蜂鸣器/喇叭的驱动方式，以及是否有可播放的私有音频格式。
+8. 厂方封装模块名与 API。
+
+---
+
+## 4. 安全探测流程（建议顺序）
+
+### 4.1 先确认身份，不动固件
+
+```bash
+conda activate alphapi
+python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
+```
+
+如果命令能连上，再尝试**只读完整备份**：
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 --baud 115200 \
+  read-flash 0 0x400000 alphapi_mini_full_4MB.bin
+```
+
+> 在任何写 `main.py`、上传模块或刷机之前，必须先确认备份文件存在且大小是 4194304 字节。
+
+### 4.2 尝试看 REPL 输出
+
+```bash
+python -m serial.tools.miniterm /dev/cu.usbmodemAlphaPi_MINI2 115200
+```
+
+如果没有任何输出，不要连续敲击/反复刷机；先物理拔插 USB，必要时断电再上电。
+
+### 4.3 若 REPL 可用，只做只读查询
+
+`code/host/probe_mini_safe.py` 提供了一组只读取信息的探针：
+
+- `sys.version`、`machine.freq()`；
+- `os.listdir('/')`；
+- 常见模块 `sensor`、`controlBoard`、`actuator`、`basic` 是否存在；
+- 列出模块里以 `read`、`motor`、`key`、`button` 等开头的名字。
+
+它**不会**写文件、不会刷机、不会启动电机。
+
+### 4.4 电机安全测试原则
+
+在 GPIO 未确认前，不要让轮子直接落地：
+
+1. 把小车架空， or 用支架撑住车身；
+2. 只让电机转 0.2 秒；
+3. 先确认左右轮实际转向，再决定代码里的正负号；
+4. 发现异常立刻断电。
+
+---
+
+## 5. 玩法清单
+
+按从易到难排列：
+
+1. **认零件**：找出大脑、电池、开关、A/B 键、电机、循迹探头。
+2. **按 A/B 发声/闪灯**：先确认按键输入与输出器件。
+3. **原地转圈**：左右轮反相短转，验证差速原理。
+4. **直行与转弯**：左右轮同向不同速。
+5. **巡线**：两只"眼睛"看黑线，按偏差修正方向。
+6. **避障**：加装超声波/碰撞传感器，遇到障碍转向。
+7. **遥控**：用手机或电脑通过 BLE / Wi-Fi 发指令。
+8. **循线比赛**：用胶带在桌面画赛道，比谁跑得稳。
+9. **图形化编程**：若厂方提供图形化工具，可把积木块生成的代码上传。
+10. **加装 LEGO 结构**：用板边孔位扩展传感器、挡板或装饰。
+
+---
+
+## 6. 参考资料与可信度
+
+- 本地实测：USB 枚举、esptool 芯片信息、用户照片。
+- 本地项目：`README.md`、`EXPLORATION_2026.md` 中对 Zero / One S 的记录（仅供生态背景，不能当成 Mini 的 API）。
+- 公开搜索：没有找到 HT-CT_AlphaPi_Mini 的官方手册/API/固件。
+- 通用参考：
+  - <https://github.com/eggfly/AlphaPi>（AlphaPi 生态背景，非 Mini 手册）
+  - <https://gitee.com/iuact/AlphaPi>（AlphaPi 生态背景，非 Mini 手册）
+  - <https://kevsrobots.com/learn/micropython_robotics/04_line_following.html>（MicroPython 巡线通用原理）
+  - <https://github.com/Anda2012/Open-line-tracer>（通用巡线器参考）
+
+---
+
+## 7. 结论
+
+Mini 是一辆以 **ESP32-C3** 为大脑、带 **两路减速电机**和**红外循迹传感器**的差速小车。
+它最适合用来学习"输入 → 判断 → 输出"：循迹探头是输入，程序做判断，电机是输出。
+
+目前最稳妥的下一步是：让板子恢复 REPL → 完成 4MB 只读备份 → 实测 GPIO 与模块 API → 再写能直接上板运行的巡线程序。
+在此之前，所有示例代码都应明确标注"引脚号待替换"，不能当作已经验证的官方例程。
+
+---
+
+## 8. 第二轮无人值守深挖（2026-12-16 03:25 后）
+
+### 8.1 串口/下载模式卡点的精确定位
+
+继续探测后，情况比"波特率不对"更明确：
+
+1. 用 pyserial 在 **460800、115200、921600、74880** 四个波特率下分别读取，
+   并配合三组 DTR/RTS 复位序列（空闲、经典切换、RTS 脉冲），**全部没有任何输出**。
+2. 用 esptool 的 `--trace` 观察，能看到它持续写出 SYNC 包：
+
+```text
+Cmd SYNC (0x08) | data_len 36 | ...
+Write 46 bytes: c0 00 08 24 ... 55 55 ... c0
+No serial data received.
+```
+
+这说明：SYNC 包确实写到了串口，但芯片没有回包，也就是 **Mini 当前没有进入 ROM 下载模式**。
+`--before default-reset`、`--before usb-reset`、`--before no-reset` 都试过，结果一致。
+
+**结论**：需要一次真正的物理干预——断电拔插 USB，或按住板上的 A/B 键再上电，使芯片进入下载模式。
+在此之前的"无响应"不要再归因于波特率。
+
+### 8.2 公开资料的新证据（只作为生态背景，不是 Mini 官方手册）
+
+这轮检索没有找到 `HT-CT_AlphaPi_Mini` 的专用手册、固件包或课程页。但找到了 AlphaPi 主线板的公开拆解资料，值得作为背景：
+
+- 公开仓库：<https://github.com/eggfly/AlphaPi>
+- 公开镜像：<https://github.com/yuyixg/AlphaPi>
+- CSDN 拆解：<https://blog.csdn.net/weixin_29164497/article/details/158817515>
+- 爱代码拆解：<https://icode.best/i/85564752406381>
+
+与 Zero 主线板相关的公开事实：
+
+- 主控为 ESP32-C3，MicroPython 1.19.1；
+- REPL 常用 **460800** 波特率（这解释了为什么 115200 试探没有输出）；
+- 公开 GPIO 映射：A=GPIO10、B=GPIO20、C=GPIO21；SC7A20 加速度计 SDA=6、SCL=7；板载协处理器 UART TX=8、RX=9，波特率 460800；
+- 核心库为 `control_board_v1.mpy`，提供 `led_show_bytes()` / `led_show_bytes_async()` 和 `PlayRecordMission`；
+- 官方提醒：硬件版本和固件随时更新，必须先备份自己板上的 Flash。
+
+> 这些 GPIO **不能**直接套到 Mini 上。Mini 的 A/B 键、电机、循迹探头走线可能完全不同。
+> 它们的价值是告诉我们：Mini 大概率也跑 MicroPython，且 460800 是需要优先尝试的串口速率。
+
+核桃编程官方发布稿也确认 AlphaPi 平台支持通过扩展硬件控制电机和多种传感器，
+并提到"自动驾驶、人脸识别、智能穿戴"等作品方向：
+<https://m.cnhubei.com/content/2023-12/19/content_17131463.html>
+
+### 8.3 循迹传感器的通用电平规律
+
+通用 TCRT5000 反射式循迹模块资料显示：
+
+- 工作电压常见 3.3V–5V；
+- 检测高度约 0–3cm，安装过高会导致检测不到；
+- 很多模块"黑线输出高电平、白线输出低电平"，但也有模块相反，必须实测；
+- 模块上通常有电位器调阈值和指示灯辅助校准。
+
+参考：
+
+- <https://www.kevsrobots.com/learn/micropython_robotics/04_line_following.html>
+- <https://www.keyesrobot.cn/projects/KE3051/zh-cn/latest/docs/4.Arduino教程/4.3 课程/第05课.html>
+- <https://arduwiki.com/html/index.php?oldid=2457>
+
+这验证了模板里 `BLACK_IS_HIGH` 这个开关是必要的，不能写死。
+
+### 8.4 目前可交付与不可交付的边界
+
+**可以交付**：
+
+- 板子身份与结构确认；
+- 科普文、结构图、循迹原理图；
+- 只读探针脚本与带安全锁的巡线模板；
+- 明确的恢复连接步骤和实测清单。
+
+**暂时不能交付**：
+
+- 已实测的 GPIO 映射；
+- 可直接上板运行的巡线程序；
+- 完整的 4MB Flash 备份；
+- 电机/传感器/按键的真实响应曲线。
+
+原因不是资料不足，而是物理状态阻塞：需要有人把板子断电重插，或按住按键进入下载模式。
+完成后，按第 4 节流程继续即可闭环。
+
+### 8.5 专家技能检索结果
+
+为避免"凭经验猜"，另外检索了 ESP32 相关专家与可安装技能。找到的技能候选（**未安装**，需要用户确认）：
+
+- **ESP32开发助手**（`esp32-dev-assistant`）：覆盖 ESP32-C3、MicroPython、外设接线与 GitHub 参考项目裁剪。
+- **AI 直连 ESP32 开发板**（`esp32-devkit`）：让 AI 直接找板、写固件、烧录、看串口输出并迭代。
+- **Embedded IoT Toolkit**（`embedded-iot-toolkit`）：Arduino/ESP32 代码生成与引脚规划。
+- **ESP32-S3-N16R8 固件开发**（`esp32s3-n16r8-dev`）：偏 S3/ESP-IDF，Mini 是 C3，参考价值有限。
+- **逆向工程项目检索与分析**（`awesome-re-navigator`）：适合固件/协议逆向检索。
+
+专家候选卡已在会话中展示，但无人值守期间没有选择，因此没有启用任何专家。
