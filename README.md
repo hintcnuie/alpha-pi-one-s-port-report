@@ -167,6 +167,9 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 
 ## 6. 恢复 / Restore 固件方法
 
+> 前置条件：若提示 `No module named esptool`，先安装：
+> `python3 -m pip install esptool`。
+
 ### 6.1 完整备份
 
 ```bash
