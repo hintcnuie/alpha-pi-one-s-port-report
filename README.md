@@ -196,24 +196,37 @@ showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Medita
 ```bash
 # Alpha Pi Zero
 python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
-  read_flash 0x0 0x400000 zero_full_4MB.bin
+  read-flash 0x0 0x400000 zero_full_4MB.bin
 
 # Alpha Pi One S
 python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
-  read_flash 0x0 0x400000 ones_full_4MB.bin
+  read-flash 0x0 0x400000 ones_full_4MB.bin
 ```
 
 本机实际保留过 Zero 的 `alphapi_c3_full_4MB.bin`、`alphapi_c3_safe.bin` 等镜像，
 因体积较大未纳入本仓库。
 
+> **故障排查：`Failed to connect to ESP32-C3: No serial data received`**
+>
+> 这不是 Python / esptool 的问题，而是板子这边完全没回数据：
+> 1. **拔插一次 USB 线**（等 3～5 秒），Zero 进入下载模式不需要按 BOOT。
+> 2. 确认没有别的程序占用串口（串口监视器、REPL、另一个终端）：`lsof /dev/cu.usbmodemAlphaPi2` 应无输出。
+> 3. 用 `/dev/cu.*` 而不是 `/dev/tty.*`；不要用 sudo。
+> 4. 仍不行可加 `--no-stub` 或 `--before default-reset --after no-reset` 重试。
+> 5. 若连 REPL 也完全无回显，说明协处理器已假死（长期高频 `Update()` 或异常传输会触发），
+>    只能物理拔插 USB 恢复——本次 22:56 的备份失败即属此类。
+>
+> 另：esptool 5.x 的子命令用连字符（`read-flash` / `write-flash`），
+> 旧写法 `read_flash` 会提示 `Deprecated`，但警告本身不影响执行。
+
 ### 6.2 从备份恢复整片
 
 ```bash
 python -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
-  write_flash 0x0 <备份镜像.bin>
+  write-flash 0x0 <备份镜像.bin>
 ```
 
-如果板子状态很乱，可先 `erase_flash` 再写回整片备份（会恢复 NVS/校准数据）。
+如果板子状态很乱，可先 `erase-flash` 再写回整片备份（会恢复 NVS/校准数据）。
 
 ### 6.3 只恢复应用
 

@@ -418,11 +418,17 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
    ```bash
    python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
-     read_flash 0x0 0x400000 zero_backup.bin
+     read-flash 0x0 0x400000 zero_backup.bin
    ```
 
    **道理**：这会把板子现在的全部内容拍一张“照片”存到电脑上。
    万一刷完不喜欢，还能照着照片还原。
+
+   **如果报 `Failed to connect ... No serial data received`**：
+   意思不是命令写错了，而是板子没应答。先**拔掉 USB 线等几秒再插回去**，
+   然后重新输入上面的命令；Zero 不用按 BOOT 键。若还不行，检查是否有别的窗口
+   占着串口（关掉串口监视器/另一个终端），并且用的是 `/dev/cu.usbmodemAlphaPi2`
+   而不是 `/dev/tty...`。连 REPL 都没回显时，多半是协处理器假死，只能拔插 USB。
 
 2. **一次只接一块板子**。
 
@@ -450,7 +456,7 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
 ```bash
 python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
-  write_flash 0x0 zero_backup.bin
+  write-flash 0x0 zero_backup.bin
 ```
 
 **道理**：这是把刚才拍的“系统照片”贴回去，板子就回到刷机前的样子。
