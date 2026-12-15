@@ -1,7 +1,13 @@
-# Code Architecture — AlphaPi One S Port
+# Code Architecture — Alpha Pi One S Port
 
 Simple technical note. It lists every code file, who imports whom, and how the
 host computer and the board exchange data over serial.
+
+> **Scope:** This architecture map is for the **Alpha Pi One S** (ESP32-S2, four
+> buttons A/B/C/D, color screen). The **Alpha Pi Zero** (ESP32-C3, three buttons
+> A/B/C, 5x5 LED matrix) uses a different firmware layer (`controlBoard`,
+> `basic`, `hal`) and is documented in [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md).
+> See the root [`README.md`](../README.md) for the full two-board comparison.
 
 ## 1. Overview
 

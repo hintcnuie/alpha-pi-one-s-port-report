@@ -1,12 +1,13 @@
-# AlphaPi 板探索报告（2026-12-15 续探）
+# Alpha Pi Zero 探索报告（2026-12-15 续探）
 
 ## 0. 最重要的结论（先看这里）
 
-**当前 USB 上插着的板子，和 `REPORT.md` 里研究的那块不是同一块。**
+**本报告只讨论 Alpha Pi Zero（A/B/C 三键、ESP32-C3、5×5 点阵）；`REPORT.md` 讨论的是另一块 Alpha Pi One S（A/B/C/D 四键、ESP32-S2、彩屏）。**
+**旧文中把 Zero 叫作“原版 / STEM / C3 版”，现在统一改称 Alpha Pi Zero。**
 
 | 项目 | REPORT.md 里的板 | 当前插着的板 |
 | --- | --- | --- |
-| 产品 | AlphaPi **One S** | AlphaPi **原版 / STEM**（C3 版） |
+| 产品 | Alpha Pi **One S**（四键彩屏板） | Alpha Pi **Zero**（三键点阵板，旧称“原版 / STEM / C3 版”） |
 | 主控 | ESP32-S2 | **ESP32-C3** (rev0.4, 4MB XMC flash) |
 | MicroPython | 0c608f2f2, 2025-04-17 | **3c2d0e8a6-dirty, 2023-07-18** (1.19.1) |
 | 按键 | 4 个 A/B/C/D | **3 个 A/B/C** |
@@ -15,7 +16,7 @@
 | 固件入口 | `forNewPy1_241113` | `controlBoard` / `ht_main` |
 
 `REPORT.md` 的所有结论（协处理器转发按键、base64 异常回读、四键映射）都针对 One S，
-**不适用于当前这块 C3 板**。本报告只讨论当前板。
+**不适用于 Alpha Pi Zero**。本报告只讨论 Alpha Pi Zero。
 
 ---
 
@@ -122,29 +123,30 @@ cd <项目目录> && python3 code/host/run_probe_c3.py    # 采集 60 秒，期�
 
 ## 3. 刷机与固件（网络检索结果）
 
-AlphaPi 有三个变体，固件不通用，务必对号入座：
+Alpha Pi 系列有多个变体，固件不通用，务必对号入座。本仓库涉及两块板：
+**Alpha Pi Zero（A/B/C 三键、C3、点阵）**和 **Alpha Pi One S（A/B/C/D 四键、S2、彩屏）**。
 
-### 3.1 当前 C3 板可用
+### 3.1 Alpha Pi Zero（C3 三键板）可用
 
-- **小智 AI（STEM 版）**：`github.com/shj4588/AlphaPi-STEM-XIAOZHI`，
+- **小智 AI（仓库名沿用 STEM）**：`github.com/shj4588/AlphaPi-STEM-XIAOZHI`，
   V2.4.16，单文件 Arduino `.ino` + 网页刷机器 `AlphaPi_Xiaozhi_Flasher_V2.4.16.html`。
   - 刷机：Chrome/Edge 网页串口，C3 波特率固定 115200，分文件模式保留 NVS，
     失败重新插拔 USB 重试、**不用按 BOOT**。
   - 功能：按住 C 说话、5×5 点阵显示、小智官方/本地服务器切换、语音点歌/电台/有声书
     （配 `MyXiaoZhi_MediaServer`）。
   - 编译：Arduino ESP32 core 2.0.14（不要升 3.x），Huge APP 3MB No OTA。
-  - 注意：One 与 STEM 的 VID/PID 相同，一次只接一块板。
+  - 注意：One S 与 Zero/STEM 的 VID/PID 相同，一次只接一块板。
 
-### 3.2 仅 One S（S2）可用 —— 不适用当前板
+### 3.2 仅 Alpha Pi One S（S2 四键板）可用 —— 不适用 Zero
 
 - **4in1 固件**：`github.com/mastomato/AlphaPi-OneS-4in1`，v2.1.1，
   小智 + 4 个离线游戏 + **网络收音机** + 倒计时，基于 `78/xiaozhi-esp32`。
   - 网络收音机：内置 54 台，仅支持 MP3 直链，AAC/HLS 不支持；
     手机连热点 `AlphaPi-Desk` → `192.168.4.1` 可编辑电台列表。
   - 硬依赖 2MB PSRAM；网页刷机或 `flash_cli.py`；进下载模式要按住 BOOT 上电。
-  - **当前是 C3 板、无 PSRAM，这个固件刷不进去。**
+  - **Zero 是 C3 板、无 PSRAM，这个固件刷不进去。**
 
-### 3.3 原版 MicroPython / 逆向
+### 3.3 厂商 MicroPython / 逆向资料
 
 - 官网入口：`lingxi.hetao101.com/alphapi`
 - 逆向仓库：`github.com/eggfly/AlphaPi`（含 controlBoard 反编译产物、示例、旧固件全片镜像）
@@ -260,8 +262,8 @@ KEY C pressed -> C.wav
 
 1. ~~有人在场时按 A/B/C，读 `keystore.txt` 完成按键实测闭环。~~
    ✅ 已于 2026-12-15 10:10 完成（144 次变化，A/B/C 全部验证，见 2.5 节）。
-2. 若想玩小智 AI：备份当前 flash 后，用 STEM V2.4.16 网页刷机工具刷入。
-3. 若想玩网络收音机：需要 One S（S2+PSRAM）硬件，当前 C3 板不支持该 4in1 固件。
+2. 若想玩小智 AI：备份当前 flash 后，用 Zero/STEM 的 V2.4.16 网页刷机工具刷入。
+3. 若想玩网络收音机：需要 Alpha Pi One S（S2+PSRAM）硬件，Alpha Pi Zero 不支持该 4in1 固件。
 4. 全程未接触、未上传任何本机机密或敏感信息。
 5. ~~点阵 HELLO + 按键发音~~ ✅ 已完成并实测（见 4.5 节）。板上现运行 `hello_keys_c3.py`。
    注意：音频是预生成上传的静态文件；若要"按一次键实时合成任意文本"，需让板子连 WiFi

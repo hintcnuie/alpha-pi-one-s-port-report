@@ -1,7 +1,15 @@
-# Porting the Game "China People Fly" to the AlphaPi One S
+# Porting the Game "China People Fly" to the Alpha Pi One S
 
 A probe and port report. Simple technical English. Every step lists the command or the
 MicroPython code that was actually sent to the board.
+
+> **Board identification (2026-12-15 correction):** This report is ONLY about the
+> **Alpha Pi One S** (ESP32-S2, 160x128 color screen, four buttons A/B/C/D, serial
+> `/dev/cu.usbmodemAlphaPi_ONES2`). The other board explored later is the
+> **Alpha Pi Zero** (ESP32-C3, 5x5 LED matrix, three buttons A/B/C, serial
+> `/dev/cu.usbmodemAlphaPi2`), documented in [`EXPLORATION_2026.md`](EXPLORATION_2026.md).
+> The "buttons cannot be read" conclusion below applies to One S standalone serial
+> programs only; on Zero the A/B/C buttons are direct GPIO and work. Do not mix the two.
 
 ---
 

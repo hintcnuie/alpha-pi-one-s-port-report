@@ -1,0 +1,239 @@
+# Alpha Pi 板子探索仓库
+
+本仓库记录了两块 **不同** 的 HETAO / 核桃编程 Alpha Pi 教育板的探索、开发和刷机资料。
+**先确认你手上的是哪一块，再看对应文档。** 本仓库里最近这次“点阵 HELLO + A/B/C 发音”
+探索的是 **Alpha Pi Zero**。
+
+---
+
+## 1. 两块板子，千万别混
+
+| 项目 | Alpha Pi Zero（本次探索对象） | Alpha Pi One S |
+| --- | --- | --- |
+| 按键 | **3 个：A / B / C** | **4 个：A / B / C / D** |
+| 主控 | ESP32-C3（rev0.4，4MB flash，160 MHz） | ESP32-S2 |
+| 显示 | 无彩屏，**5×5 点阵 LED** + 语音 | ST7789 **160×128 彩屏** + 蜂鸣器 |
+| 串口 | `/dev/cu.usbmodemAlphaPi2` | `/dev/cu.usbmodemAlphaPi_ONES2` |
+| 固件入口 | `controlBoard` / `basic` / `hal` / `ht_main` | `forNewPy1_241113` / `initPy1()` |
+| MicroPython | 1.19.1（2023-07-18 构建） | 2025-04-17 构建 |
+| 按键通路 | **按键直连 GPIO**：A=10、B=1、C=3，按下=1 | 按键由**协处理器扫描**，经 UART(TX3/RX0) 上报 |
+| 主要文档 | [`EXPLORATION_2026.md`](EXPLORATION_2026.md) | [`REPORT.md`](REPORT.md) |
+| 科普文 | [`kids-science/how-it-works.md`](kids-science/how-it-works.md) | — |
+
+### 1.1 之前文档里的问题，在这里更正
+
+- `REPORT.md` 和 `code/ARCHITECTURE.md` **只针对 One S**。里面有结论说“按键读不到、
+  信号走协处理器 UART”，那是 **One S 独立串口程序没有完成厂商 MCU 握手** 导致的，
+  **不能套到 Zero 上**。
+- `EXPLORATION_2026.md` 早期用“原版 / STEM / C3 版”称呼三键板，容易和 One S 混淆；
+  现在统一称为 **Alpha Pi Zero**。“STEM”只是第三方小智固件仓库名里沿用的叫法。
+- 两块板的“按键问题”根因完全不同：
+  - **Zero**：按键就是普通 GPIO，`PULL_DOWN`，按下=1；直读 `cb.keys[k].value()` 即可。
+  - **One S**：按键由协处理器扫描；独立串口程序里 `isPressed()`、`keyP` 掩码都读不到，
+    需要在核桃编程官方会话环境里运行，或补齐 MCU UART 协议。
+- 两块板的 VID/PID 相同，**一次只接一块板**，否则端口容易认错。
+- `code/host/mp_serial.py` 会自动探测 `/dev/cu.usbmodemAlphaPi*`，但部署前仍建议用
+  串口名和按键数再确认一次板型。
+
+---
+
+## 2. 基本情况与架构
+
+两块板都跑 MicroPython，都由电脑通过 USB 串口上传 `main.py`，但硬件分层完全不同。
+
+```mermaid
+flowchart TB
+  subgraph Z[Alpha Pi Zero - 3 keys - ESP32-C3]
+    H0[Host Python 3] -->|USB 115200| M0[MicroPython main.py]
+    M0 --> L0[controlBoard / basic / hal]
+    L0 --> G0[GPIO 10/1/3: A/B/C keys]
+    L0 --> U0[UART1 to co-processor]
+    U0 --> D0[5x5 LED matrix]
+    U0 --> S0[Audio .dat playback]
+  end
+  subgraph O[Alpha Pi One S - 4 keys - ESP32-S2]
+    H1[Host Python 3] -->|USB 115200| M1[MicroPython main.py]
+    M1 --> L1[forNewPy1_241113.initPy1]
+    L1 --> T1[ST7789 160x128 display]
+    L1 --> B1[PWM buzzer GPIO21]
+    L1 --> U1[UART TX3/RX0 to MCU]
+    U1 --> K1[A/B/C/D keys]
+  end
+```
+
+### 2.1 Zero 的文件与调用关系
+
+- 上电运行 `main.py`；出厂内容是 `import ht_main; ht_main.start()`。
+- 厂方模块：`controlBoard.mpy`、`basic.mpy`、`actuator.mpy`、`sensor.mpy`、`hal`。
+- 点阵：`cb.led_show_string_async(DataStruct("HELLO").StringValue())`，异步滚动，调用后立刻返回。
+- 按键：`cb.keys["A"].value()` 等，直读，不调用 `cb.Update()`。
+- 声音：`cb.play("A.dat")`，播放板载私有格式音频。
+
+### 2.2 One S 的文件与调用关系
+
+- 板端程序一般以 `from forNewPy1_241113 import *` + `initPy1()` 开头。
+- 厂方模块：`hal.mpy`、`machine_helper_one_s.mpy`、`peripheral_one_s.mpy`、
+  `controlBoardOneS.mpy`、`forNewPy1_241113.mpy` 等；可读源码副本在 `code/firmware/`。
+- 显示走 SPI(2) 31.25 MHz + ST7789；蜂鸣器走 GPIO21 PWM；按键走协处理器 UART。
+
+---
+
+## 3. 开发流程（通用）
+
+1. **认板**：看 USB 串口名和按键数量。三键 `/dev/cu.usbmodemAlphaPi2` 是 Zero；
+   四键 `/dev/cu.usbmodemAlphaPi_ONES2` 是 One S。
+2. **先备份**：动固件或长期运行前，先做全片 flash 备份（见第 6 节）。
+3. **连串口**：`code/host/mp_serial.py` 以 115200 8N1 打开端口，提供 `raw_exec()` /
+   `put_file()` / `get_file()`。
+4. **进 raw REPL**：`Ctrl-C Ctrl-C` 停止程序 → `Ctrl-A` 进 raw REPL → 发送代码 →
+   `Ctrl-D` 执行 → `Ctrl-B` 退出。
+5. **部署程序**：
+   - Zero：`python3 code/host/deploy_c3.py code/board/hello_keys_c3.py`
+   - One S：`python3 code/host/deploy_game.py`（以及 `code/host/` 下其他 `deploy_*.py`）
+6. **复位验证**：`import machine; machine.reset()`，观察启动横幅和是否有 Guru Meditation。
+   Zero 的 `print()` 能直接回读；One S 的 `print()` 被固件重定向，可靠回读方式是
+   抛出携带 Base64 数据的异常。
+7. **传二进制**：音频等文件用 `python3 code/host/upload_file.py <本地文件> <板上文件名>`，
+   它按 512 字节分块 base64 上传并逐块确认。**不要**用 `repr()` 一次性塞几十 KB，
+   会把 raw REPL 冲垮，只能拔插 USB 恢复。
+8. **短时测试**：按键探测脚本限时运行（如 60 秒）；不要常驻高频轮询 `cb.Update()`。
+
+---
+
+## 4. 开发示例
+
+### 4.1 Zero：HELLO 一直滚 + A/B/C 发音
+
+完整源码见 [`code/board/hello_keys_c3.py`](code/board/hello_keys_c3.py)。核心形态：
+
+```python
+import time, controlBoard as cb
+from basic import DataStruct
+
+cb.led_show_string_async(DataStruct("HELLO").StringValue())
+prev = tuple(cb.keys[k].value() for k in ("A", "B", "C"))
+
+while True:
+    time.sleep_ms(100)                       # 约 10 Hz
+    cur = tuple(cb.keys[k].value() for k in ("A", "B", "C"))
+    for i, k in enumerate(("A", "B", "C")):
+        if cur[i] == 1 and prev[i] == 0:     # 上升沿 = 按下
+            cb.play({"A": "A.dat", "B": "B.dat", "C": "C.dat"}[k])
+    prev = cur
+```
+
+要点：异步滚动不阻塞主循环；直读 GPIO 绕开 `Update()` 长期调用导致协处理器假死的问题。
+
+### 4.2 One S：安全的画屏方式
+
+```python
+from forNewPy1_241113 import *
+initPy1()
+
+tft.fill_rect(0, 0, 160, 14, 0x000000)
+showStringWithXY(3, 3, "hello")   # 不要直接调 tft.text()，会 Guru Meditation
+```
+
+坐标要先 `int()`，否则报 `can't convert float to int`。
+
+---
+
+## 5. 刷固件教程
+
+> 两块板固件不通用。**刷机前先备份，一次只接一块板。**
+
+### 5.1 Alpha Pi Zero（C3 三键板）
+
+- 社区小智 AI 固件：`github.com/shj4588/AlphaPi-STEM-XIAOZHI`，V2.4.16。
+  仓库名沿用“STEM”，实际用于这块三键点阵板。
+- 刷法：Chrome / Edge 打开网页刷机器 `AlphaPi_Xiaozhi_Flasher_V2.4.16.html`，
+  串口 115200，分文件模式保留 NVS；失败就重新插拔 USB 重试，**不用按 BOOT**。
+- 自编译：Arduino ESP32 core **2.0.14**（不要升 3.x），分区选 Huge APP 3MB No OTA。
+- 功能：按住 C 说话、5×5 点阵显示、小智官方/本地服务器切换、语音点歌等。
+
+### 5.2 Alpha Pi One S（S2 四键板）
+
+- 4in1 固件：`github.com/mastomato/AlphaPi-OneS-4in1`，v2.1.1，
+  含小智 + 4 个离线游戏 + 网络收音机 + 倒计时，基于 `78/xiaozhi-esp32`。
+- 硬依赖 **2MB PSRAM**；网络收音机只吃 MP3 直链，AAC/HLS 不支持。
+- 刷法：网页刷机器或 `flash_cli.py`；进下载模式要**按住 BOOT 上电**。
+- 手机连热点 `AlphaPi-Desk` → `192.168.4.1` 可编辑电台列表。
+
+### 5.3 只是改程序，不需要整片刷
+
+日常 MicroPython 开发只需覆盖板子上的 `main.py` 并复位，见第 3 节部署命令。
+
+---
+
+## 6. 恢复 / Restore 固件方法
+
+### 6.1 完整备份
+
+```bash
+# Alpha Pi Zero
+python3 -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
+  read_flash 0x0 0x400000 zero_full_4MB.bin
+
+# Alpha Pi One S
+python3 -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
+  read_flash 0x0 0x400000 ones_full_4MB.bin
+```
+
+本机实际保留过 Zero 的 `alphapi_c3_full_4MB.bin`、`alphapi_c3_safe.bin` 等镜像，
+因体积较大未纳入本仓库。
+
+### 6.2 从备份恢复整片
+
+```bash
+python3 -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
+  write_flash 0x0 <备份镜像.bin>
+```
+
+如果板子状态很乱，可先 `erase_flash` 再写回整片备份（会恢复 NVS/校准数据）。
+
+### 6.3 只恢复应用
+
+如果硬件和固件没坏、只是 `main.py` 写坏了：
+
+```bash
+python3 code/host/deploy_c3.py code/board/hello_keys_c3.py
+```
+
+Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠写回修改后的整片镜像救回；
+本仓库的 `code/board/main_safe_c3.py` 是不调用 `Update()` 的安全待机版本。
+
+---
+
+## 7. 注意事项清单
+
+- **Zero 不要常驻轮询 `cb.Update()`**：短时探测可以，长期调用会让协处理器假死，需拔插 USB。
+  用直读 `cb.keys[k].value()`。
+- **HELLO 滚动要异步**：`led_show_string_async()` 调用即返回；每 3.5 秒重触发一次即可无限滚。
+- **音频格式很挑**：板载播放只认 8bit unsigned / 22050 Hz / mono / `fmt` chunk=18 /
+  data 偏移 46 / 无 LIST 块。普通 16bit WAV 会播成摩托车噪音。
+- **音量调整**：8bit 以 128 为静音中心，改 `v = 128 + (x - 128) * gain`；从原始 raw 一次算到位，
+  不要对已放大数据重复乘。
+- **TTS 音色差异**：`news_f` 直接读字母 “A/B/C” 是干净单音节；`girl_real` 会读成双音节，
+  需换成中文谐音字。
+- **大文件分块传**：用 `upload_file.py`，不要一次性 `repr()` 大字符串。
+- **One S 的坑**：`tft.text()` 会崩；坐标用 `int()`；按键在独立串口程序里读不到是已知限制。
+- **刷机安全**：先备份、一次只接一块板、确认芯片型号和端口，再写 flash。
+
+---
+
+## 8. 目录导览
+
+| 路径 | 内容 |
+| --- | --- |
+| `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
+| `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
+| `kids-science/how-it-works.md` | 面向小学生的 Zero 科普文 |
+| `kids-science/*.svg` | 科普文配套插图 |
+| `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
+| `code/board/` | 两块的板端程序；`hello_keys_c3.py` 是 Zero 当前应用 |
+| `code/host/` | 串口、部署、分块上传等主机工具 |
+| `code/firmware/` | One S 厂方可读固件副本 |
+| `audio/` | Zero 的 A/B/C 音频素材与中间文件 |
+| `images/` | One S 游戏与板子照片 |
+
+全程未接触、未上传任何本机机密或敏感信息。
