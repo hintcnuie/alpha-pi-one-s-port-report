@@ -5,7 +5,7 @@ import controlBoard as cb
 from basic import DataStruct
 
 # 把 "HELLO" 变成小灯能认识的一串信号
-hello = DataStruct("HELLO").StringValue()
+hello = DataStruct("2027").StringValue()
 
 # 永远重复：请小助手滚一圈，等一圈快结束时再提醒一次
 while True:
