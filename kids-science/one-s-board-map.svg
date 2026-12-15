@@ -72,18 +72,18 @@
 
   <g class="t">
     <line class="blue" x1="490" y1="427" x2="560" y2="180"/>
-    <text class="tiny" x="500" y="300" fill="#3b82f6">按键经小助手上报</text>
+    <text class="tiny" x="468" y="300" fill="#3b82f6">按钮电平直读 GPIO</text>
 
     <line class="ar" x1="740" y1="166" x2="740" y2="244"/>
-    <text class="tiny" x="748" y="210">UART 对讲机</text>
+    <text class="tiny" x="748" y="210">内部配合</text>
 
     <line class="blue" x1="560" y1="300" x2="490" y2="255"/>
     <line class="blue" x1="740" y1="300" x2="740" y2="378"/>
-    <text class="tiny" x="612" y="372" fill="#3b82f6">小助手驱动屏幕和喇叭</text>
+    <text class="tiny" x="612" y="372" fill="#3b82f6">协处理器辅助屏幕和声音</text>
 
     <line class="ar" x1="490" y1="534" x2="560" y2="180" stroke-dasharray="6 5"/>
     <text class="tiny" x="500" y="560">USB 传代码</text>
   </g>
 
-  <text class="tiny" x="40" y="600">方块只表示“谁和谁配合”，真实芯片在板子背面；按键物理上连到协处理器，由它扫描后经 UART 告诉大脑。</text>
+  <text class="tiny" x="40" y="600">方块只表示“谁和谁配合”，真实芯片在板子背面；实测四个按键的电平由大脑直接读取（key1..4.value()），isPressed() 读数一致。</text>
 </svg>

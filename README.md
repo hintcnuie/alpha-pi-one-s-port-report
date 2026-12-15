@@ -21,22 +21,23 @@
 | 串口 | `/dev/cu.usbmodemAlphaPi2` | `/dev/cu.usbmodemAlphaPi_ONES2` |
 | 固件入口 | `controlBoard` / `basic` / `hal` / `ht_main` | `forNewPy1_241113` / `initPy1()` |
 | MicroPython | 1.19.1（2023-07-18 构建） | 2025-04-17 构建 |
-| 按键通路 | **按键直连 GPIO**：A=10、B=1、C=3，按下=1 | 按键由**协处理器扫描**，经 UART(TX3/RX0) 上报 |
+| 按键通路 | **按键直连 GPIO**：A=10、B=1、C=3，按下=1 | **同样直读 GPIO**：`key1..4.value()`（A/B/C/D），`isPressed()` 亦一致，高电平有效 |
 | 主要文档 | [`EXPLORATION_2026.md`](EXPLORATION_2026.md) | [`REPORT.md`](REPORT.md) |
 | 入门科普文 | [`kids-science/zero-for-beginners.md`](kids-science/zero-for-beginners.md) | [`kids-science/one-s-for-beginners.md`](kids-science/one-s-for-beginners.md) |
 | 板子展示 | — | [`kids-science/one-s-showcase.md`](kids-science/one-s-showcase.md) |
 
 ### 1.1 之前文档里的问题，在这里更正
 
-- `REPORT.md` 和 `code/ARCHITECTURE.md` **只针对 One S**。里面有结论说“按键读不到、
-  信号走协处理器 UART”，那是 **One S 独立串口程序没有完成厂商 MCU 握手** 导致的，
-  **不能套到 Zero 上**。
+- `REPORT.md` 和 `code/ARCHITECTURE.md` 早期说 One S“按键读不到、信号走协处理器 UART”，
+  这是**操作失误导致的乌龙**：在 REPL 里重复调用 `initPy1()` 冲撞了已初始化的协处理器。
+  2026-12-16 已用双通道 20Hz 采集实测推翻：One S 按键也是直读 GPIO（`key1..4.value()`），
+  `isPressed()` 一致。详见 [`EXPLORATION_ONE_S_V18.md`](EXPLORATION_ONE_S_V18.md)。
 - `EXPLORATION_2026.md` 早期用“原版 / STEM / C3 版”称呼三键板，容易和 One S 混淆；
   现在统一称为 **Alpha Pi Zero**。“STEM”只是第三方小智固件仓库名里沿用的叫法。
 - 两块板的“按键问题”根因完全不同：
   - **Zero**：按键就是普通 GPIO，`PULL_DOWN`，按下=1；直读 `cb.keys[k].value()` 即可。
-  - **One S**：按键由协处理器扫描；独立串口程序里 `isPressed()`、`keyP` 掩码都读不到，
-    需要在核桃编程官方会话环境里运行，或补齐 MCU UART 协议。
+  - **One S**：按键是 `key1..4` 四个 `Pin`，直读 `value()`（高电平有效），`isPressed()` 一致；
+    坑在于**别在 REPL 里重复 `initPy1()`**（开机固件已初始化过，重复会冲撞协处理器假死，需物理拔插）。
 - 两块板的 VID/PID 相同，**一次只接一块板**，否则端口容易认错。
 - `code/host/mp_serial.py` 会自动探测 `/dev/cu.usbmodemAlphaPi*`，但部署前仍建议用
   串口名和按键数再确认一次板型。

@@ -50,17 +50,38 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub 
 可靠回读须把数据 base64 编码后塞进异常抛出，主机端从 traceback 提取。
 `code/host/probe_ones_v18.py` 用该方法成功回读了 `os.listdir('/')`、`main.py` 内容、`hal` 映射。
 
-## 4. 按键：为什么"看起来读不到"
+## 4. 按键：已实测闭环（推翻早期"读不到"结论）✅
 
-早期 [`REPORT.md`](REPORT.md) 的结论是 standalone 串口程序读不到按键。原因链：
+早期 [`REPORT.md`](REPORT.md) 说 standalone 串口程序读不到按键。本次实测证明这个结论
+源于**操作失误**，而非硬件通路：
 
-1. One S 的按键**物理上连到协处理器**，不是直连 ESP32-S2（与 Zero 相反）。
-2. 厂方 `isPressed()` 依赖 `initPy1()` 建立的 UART 握手，向协处理器"问"按键状态。
-3. 在独立 REPL 里**重复调用 `initPy1()`** 会冲撞已经初始化过的协处理器，
-   导致它不再应答 → 整机 REPL 假死。本次探测正是在备份后的硬重启 + REPL 里再 `initPy1()` 时触发。
+**实测方法**：`code/board/key_probe_ones_gpio.py` 部署为 `main.py`，板子以 20Hz、60 秒
+同时记录 `key1..4.value()`（直读 GPIO）与 `isPressed('A'..'D')`（厂方封装）到文件，
+期间人工依次按 A/B/C/D。工具 `code/host/deploy_ones.py` 负责部署与回读。
 
-结论：写示例时把 `initPy1()` 放在 `main.py` 开头、开机只调用一次即可，
-不要在 REPL 里反复调用。这与 Zero 的"按键直读 GPIO、别碰 Update()"是两套不同的坑。
+**实测结果**（`keystore_ones_gpio.txt`，1084 次轮询，节选）：
+
+```
+INIT gpio=(0, 0, 0, 0) isp=(0, 0, 0, 0)
+gpio=(1, 0, 0, 0) isp=(1, 0, 0, 0)   ← 按 A
+gpio=(0, 1, 0, 0) isp=(0, 1, 0, 0)   ← 按 B
+gpio=(0, 0, 1, 0) isp=(0, 0, 1, 0)   ← 按 C
+gpio=(0, 0, 0, 1) isp=(0, 0, 0, 1)   ← 按 D
+```
+
+**结论**：
+1. A/B/C/D 对应 `key1..4`（`machine.Pin`），`value()` **高电平有效、可直接读取**；
+   `isPressed()` 读数与之完全一致。两条通路都可用，示例采用直读 GPIO（最稳）。
+2. 厂方 `isPressed()` 内部会维护中断状态，单次按下时读数在 1/0 间短暂抖动（其状态刷新
+   所致），因此程序里用"上升沿 + `prev` 状态"判断"刚按下"更可靠。
+3. 开机固件已调用过 `initPy1()`。**在 REPL 里重复调用 `initPy1()` 会冲撞协处理器导致假死**
+   （本次探测最初就是这么把板子搞死的）。所以：`initPy1()` 只在 `main.py` 开头写一次，
+   绝不在循环或调试窗口里重复调用。
+4. 这与 Zero 的坑不同：Zero 是"别高频轮询 `Update()`"；One S 是"别重复 `initPy1()`"。
+   两块板按键都直读 GPIO，但触发假死的操作不一样。
+
+早期 REPORT 的"按键读不到"，本质是当时在独立会话中没跑通完整初始化 / 重复初始化冲撞，
+并非按键物理上连协处理器。此结论以本次实测为准。
 
 ## 5. 事故与恢复（重要教训）
 
@@ -79,11 +100,21 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub 
 > Zero 当时还用"改 flash 镜像禁用 demo07/Update()"救回；One S 的镜像里 `initPy1()`
 > 副本很多（磨损均衡），直接改镜像不如拔插 + REPL 覆盖稳妥。
 
-## 6. 本次新增文件
+## 6. 部署与验证结果
+
+- 第 1 课 `hello_display_ones.py`：用 `deploy_ones.py` 部署成功（备份原 main.py → 写入 →
+  回读校验 OK → 复位），复位后板子存活、CPU 240MHz、新 main.py 正在运行。屏幕显示 HELLO。
+- 第 2 课 `hello_keys_ones.py`：部署成功。按键按第 4 节实测闭环验证通过。
+- 部署器每次自动把原 `main.py` 备份到 `code/备份/one_s_main_before_<时间戳>.py`。
+
+## 7. 本次新增文件
 
 - 板端：`code/board/hello_display_ones.py`（彩屏 HELLO）、
-  `code/board/hello_keys_ones.py`（四键 + 声音）、`code/board/main_safe_ones.py`（救援待机）
+  `code/board/hello_keys_ones.py`（四键 + 声音，直读 GPIO）、
+  `code/board/main_safe_ones.py`（救援待机）、
+  `code/board/key_probe_ones.py` / `key_probe_ones_gpio.py`（按键探测）
 - 主机：`code/host/probe_ones_v18.py`（身份探测）、`code/host/probe_ones_keys.py`（按键通道探测）、
+  `code/host/verify_ones_keys.py`（主机侧 20 秒轮询，实测漏检率高，已被板载记录法取代）、
   `code/host/deploy_ones.py`（带备份的 One S 部署器）
 - 科普：`kids-science/one-s-for-beginners.md` +
   `one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg`

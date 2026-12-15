@@ -164,41 +164,48 @@ python code/host/deploy_ones.py code/board/hello_display_ones.py
 文件：`../code/board/hello_keys_ones.py`（节选核心部分）
 
 ```python
-from forNewPy1_241113 import *
-initPy1()
+from forNewPy1_241113 import *   # 厂方工具箱：tft / key1..4 / playMusic / showStringWithXY
+initPy1()                        # 开机第一步：叫醒屏幕和协处理器（只调用一次）
 
-KEYS = {
-    "A": ("A", 0xF800),   # 红
-    "B": ("B", 0x07E0),   # 绿
-    "C": ("C", 0x001F),   # 蓝
-    "D": ("D", 0xFFE0),   # 黄
-}
+# 四个按键：厂方 Pin 对象 + 对应字母 + 背景颜色（RGB565）
+KEYS = [
+    (key1, "A", 0xF800),   # 红
+    (key2, "B", 0x07E0),   # 绿
+    (key3, "C", 0x001F),   # 蓝
+    (key4, "D", 0xFFE0),   # 黄
+]
 
 def show_hello():
-    tft.fill(0x0000FF)
-    showStringWithXY(55, 55, "HELLO")
+    tft.fill(0x0000FF)                  # 蓝底
+    showStringWithXY(55, 55, "HELLO")   # 中间写 HELLO
 
-show_hello()
+show_hello()                            # 开机先显示 HELLO
 
+prev = [0, 0, 0, 0]                     # 上一刻每个键的状态
 while True:
-    for ch in "ABCD":
-        if isPressed(ch):              # 按钮被按下了吗？
-            text, color = KEYS[ch]
-            tft.fill(color)            # 换成对应的颜色
-            showStringWithXY(70, 55, text)
-            playMusic(2)               # 唱歌！
-            time.sleep_ms(600)
-            show_hello()               # 回到 HELLO
-    time.sleep_ms(100)                 # 每秒问 10 次
+    for i, (pin, ch, color) in enumerate(KEYS):
+        cur = pin.value()               # 直读 GPIO：没按=0，按下=1
+        if cur == 1 and prev[i] == 0:   # 只看“刚按下”那一下（上升沿）
+            tft.fill(color)
+            showStringWithXY(70, 55, ch)    # 屏幕显示按下的字母
+            playMusic(2)                    # 唱歌（板内自带音乐）
+            time.sleep_ms(600)              # 让画面和声音留久一点
+            show_hello()                    # 回到 HELLO
+        prev[i] = cur
+    time.sleep_ms(50)                   # 20Hz 轮询
 ```
 
 ### 每一行（新出现的）在说什么？
 
-- `KEYS = {...}`：一张"对照表"，写明每个按钮对应哪个字母、哪种颜色。  
-  就像电话本：按 A 就查出"要显示红色"。
-- `def show_hello():`：做一堵"小工序"，把"涂蓝底 + 写 HELLO"打包起来，
+- `KEYS = [...]`：一张"对照表"，每一项记着"哪个按钮、显示哪个字母、涂什么颜色"。  
+  就像电话本：按 A 就查出"要显示红色"。`key1`、`key2`、`key3`、`key4` 是厂方给四个按钮起的名字。
+- `def show_hello():`：做一道"小工序"，把"涂蓝底 + 写 HELLO"打包起来，
   用的时候喊一声 `show_hello()` 就行，不用每次重写两行。
-- `if isPressed(ch):`：`isPressed` 是厂方工具，帮你问按钮"你被按了吗"，被按了就回答"是"。
+- `cur = pin.value()`：**直接看按钮这只"开关"是开还是关**——没按是 0，按下是 1。
+  这就是读按钮最朴素也最可靠的办法。
+- `if cur == 1 and prev[i] == 0:`：只在"**刚按下**"这一瞬间做事情。
+  `prev` 记着上一刻的样子；只有从 0 变成 1 才算"按了一下"，一直按着不放不会重复触发。
+  这叫"抓上升沿"，Zero 那块板子也是同样的聪明办法。
 - `playMusic(2)`：播放一段板子里自带的音乐。`2` 是音乐的编号，换成别的数字是别的曲子。
 
 ### 怎么运行？看到什么？
@@ -218,24 +225,39 @@ python code/host/deploy_ones.py code/board/hello_keys_ones.py
 
 ### 为什么会是这个效果？这里藏着一个重要秘密
 
-**按钮到底是怎么被"看见"的？** 这一块要讲清楚，不然容易踩坑。
+**按钮到底是怎么被"看见"的？** 我们用小实验找到了答案，还纠正了一个以前搞错的结论。
 
-在 One S 上，四个按钮**不是**直接连到大脑（ESP32-S2）的。它们先连到那位"小助手"（协处理器）。
-大脑想知道"按钮有没有被按"，得写张小纸条通过一条叫 **UART** 的"内部对讲机"问小助手，
-小助手查完再回话。厂方的 `isPressed()` 就是帮我们完成"写纸条 → 等回话"这套动作的。
+实验很简单：让板子一边用 `pin.value()` 直接看按钮这只"开关"，一边用厂方的
+`isPressed()` 问它的小助手。然后请你把 A、B、C、D 挨个按了一遍。结果两个通道**完全同步**：
 
-> 打个比方：大脑是老师，按钮在教室后面。老师不自己跑去看，而是让班长（小助手）帮忙看，
-> 班长通过对讲机（UART）报告。"问得太勤"（比如每秒问几百次）会把班长问晕——
-> 这就是我们踩过的坑：**别用很快的速度反复初始化、反复问，否则板子会卡住不应答**。
-> 一旦卡住，软件救不回来，需要把 USB 线拔掉再插上（相当于让全班重新上课）。
+| 你按的键 | 开关读数 `key1..4.value()` | 厂方 `isPressed()` |
+| --- | --- | --- |
+| A | `(1, 0, 0, 0)` | `(1, 0, 0, 0)` |
+| B | `(0, 1, 0, 0)` | `(0, 1, 0, 0)` |
+| C | `(0, 0, 1, 0)` | `(0, 0, 1, 0)` |
+| D | `(0, 0, 0, 1)` | `(0, 0, 0, 1)` |
 
-**那为什么第 2 课没写"叫醒小助手"的细节？** 因为厂方工具 `initPy1()` 已经帮你把对讲机接通了，
-`isPressed()` 直接能用。这正是站在"巨人肩膀上"的好处——复杂的底层，工具箱替你做好了。
+所以真相是：**四个按钮的电平，大脑是能直接读到的**（`key1..4.value()`），
+厂方的 `isPressed()` 也准。两种办法都行，第 2 课用直读，因为它最不容易出岔子。
 
-> **给大人的准确说法**：One S 的 A/B/C/D 由 N32 协处理器经 UART1（TX=GPIO3、RX=GPIO0）扫描，
-> 高电平有效。`isPressed()` 依赖 `initPy1()` 建立的握手；在独立 REPL 里重复调用
-> `initPy1()` 可能冲撞协处理器导致假死，需物理断电恢复。这与 Zero 的按键直连 GPIO 不同，
-> 两块板的结论不可互换。详见 [`../REPORT.md`](../REPORT.md) 与 [`../code/ARCHITECTURE.md`](../code/ARCHITECTURE.md)。
+> 打个比方：按钮就是四扇门上的门铃开关，大脑伸手就能摸到开关是开是关（直读 GPIO），
+> 也可以让班长（厂方工具）帮忙报一句（`isPressed`）。两条路都通，我们挑最稳的走。
+
+**那以前怎么会说"读不到按钮"？** 那其实是我们操作失误闹的乌龙。
+板子开机时，厂方程序已经把屏幕和助手"叫醒"过一次了（调用了 `initPy1()`）。
+我们如果在电脑的调试窗口里**又叫醒一次**，就像对着已经醒着的人反复摇——
+助手被摇晕了，干脆不理人，整块板子看起来就像"死了"。
+这时候软件怎么叫都没用，只能**把 USB 线拔掉再插上**，让它重新清醒。
+
+**记住这条规矩**：`initPy1()` 只在程序开头写一次，千万不要在循环里、调试窗口里反复调用。
+站稳了这条，按钮、屏幕、声音都乖乖听话。
+
+> **给大人的准确说法**：One S 的 A/B/C/D 对应 `key1..4`（`machine.Pin`），实测
+> `value()` 高电平有效、可直接读取；`isPressed()` 与之一致。开机固件已完成 `initPy1()`
+> 初始化；在 REPL 中重复调用 `initPy1()` 会冲撞协处理器导致假死，须物理断电恢复。
+> 早期 REPORT 中"按键读不到"的结论源于此操作失误，现已用 20Hz、60 秒双通道采集
+> 完成实测闭环（见 [`../EXPLORATION_ONE_S_V18.md`](../EXPLORATION_ONE_S_V18.md)）。
+> 修复后的程序见 [`../code/board/hello_keys_ones.py`](../code/board/hello_keys_ones.py)。
 
 ---
 
@@ -362,7 +384,8 @@ python code/host/deploy_ones.py code/board/hello_keys_ones.py
 
 - 本文所有命令都在本项目 conda 环境 `alphapi` 下执行（`conda activate alphapi`），
   不要在 base 里装包。
-- One S = ESP32-S2R2、8MB Flash、2MB PSRAM、160×128 ST7789 屏、四键经 N32 协处理器 UART 扫描。
+- One S = ESP32-S2R2、8MB Flash、2MB PSRAM、160×128 ST7789 屏、四键直读 GPIO（`key1..4.value()`，`isPressed()` 亦一致）。
+- 按键已实测闭环；小心不要在 REPL 里重复 `initPy1()`，否则协处理器假死需物理拔插。
 - 按键和音频的底层细节、协处理器假死的恢复方法，见 [`../REPORT.md`](../REPORT.md)、
   [`../code/ARCHITECTURE.md`](../code/ARCHITECTURE.md) 和 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md)。
 - 刷机固件地址：四合一 `github.com/mastomato/AlphaPi-OneS-4in1`；
