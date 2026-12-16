@@ -1,12 +1,89 @@
 # Alpha Pi 板子探索仓库
 
-本仓库记录了三块 **不同** 的 HETAO / 核桃编程 Alpha Pi 教育板的探索、开发和刷机资料。
+本仓库记录了三块 **不同** 的 HETAO / 核桃编程 Alpha Pi 教育板的探索、开发和刷机资料，
+外加一块作为**基础参照**的通用板 **ESP32-C3 Super Mini**（见第 0 节）。
 **先确认你手上的是哪一块，再看对应文档。** 最新加入的是带轮子的 **Alpha Pi Mini 循迹小车**。
 
 | Alpha Pi Zero | Alpha Pi One S | Alpha Pi Mini（最新） |
 | --- | --- | --- |
 | ![Alpha Pi Zero](images/08-alphapi-zero.png) | ![Alpha Pi One S](images/07-alphapi-one-s.jpg) | ![Alpha Pi Mini](images/09-alphapi-mini-top.jpg) |
 | 5×5 点阵 + A/B/C 三键 + USB-C（右侧） | 160×128 彩屏 + A/B/C/D 四键 | 两轮小车 + A/B 两键 + 循迹探头 |
+
+---
+
+## 0. 先有基础板，才有 Alpha Pi
+
+在认识三块 Alpha Pi 之前，先看一块**"素板"**：**ESP32-C3 Super Mini**（板面 `V1601`）。
+它不是核桃编程的产品，而是到处都能买到的通用开源开发板；本仓库把它当作**参照物**——
+Alpha Pi 用的就是同一颗乐鑫 ESP32-C3 家族芯片。
+
+![ESP32-C3 Super Mini 正面](images/19-esp32-c3-supermini-front.jpg)
+
+> 正面：USB-C、BOOT / RST 两颗按键、`ESP32-C3FH4` 芯片、40MHz 晶振、红色陶瓷天线；
+> 背面丝印把 13 个 GPIO 编号全标了出来。三张实物照 `images/19~21-*.jpg`，
+> 引脚图 [`kids-science/esp32-c3-supermini-board.svg`](kids-science/esp32-c3-supermini-board.svg)。
+
+### 0.1 基础板的底子
+
+| 项目 | ESP32-C3 Super Mini |
+| --- | --- |
+| 大脑 | ESP32-C3FH4，RISC-V 单核 160 MHz，封装内 4MB flash，400 KB SRAM |
+| 无线 | 2.4 GHz Wi-Fi 4 + 蓝牙 5 (LE)，陶瓷天线 |
+| USB | **原生 USB Serial/JTAG**（GPIO18/19），无 CH340/CP2102 转串口芯片 |
+| 引脚 | 13 个 GPIO 全引出（0～10、20、21）且**丝印标编号**；5V / G / 3.3 电源脚 |
+| 板载设备 | 仅 1 颗 GPIO8 蓝灯、BOOT/RST 两键、3.3V LDO、晶振 |
+| 供电 | USB-C 5V → 板载 LDO → 3.3V；也可从 `5V` 脚供电 |
+| 软件 | 标准 MicroPython / Arduino，`machine.Pin`、`network` 等通用 API |
+| 刷机 | BOOT + RST 实体键，按住 BOOT 点 RST 即可进下载模式，随时能救 |
+
+**关键点：它是一间"空房子"**——没有协处理器、没有屏幕、没有喇叭、没有电池管理，
+所有引脚和电路都露在外面，最适合弄明白"电从哪来、脚怎么用、程序怎么进"。
+
+### 0.2 在这块基础板之上：Alpha Pi 多出来的板载设备与能力
+
+核桃编程做的事，是在同一颗（或同家族）芯片外面**补齐一整套后勤部队**，
+把它变成一块开箱即用的教育板：
+
+| 能力 | 基础板 Super Mini | **Alpha Pi Zero** | **Alpha Pi One S** |
+| --- | --- | --- | --- |
+| 主控 | ESP32-C3 rev0.4 / 4MB | **同为 ESP32-C3** rev0.4 / 4MB | ESP32-S2 |
+| 显示 | 1 颗 GPIO8 蓝灯 | **5×5 点阵（25 颗 LED）**，能滚字 | **ST7789 160×128 彩屏**（SPI2 31.25 MHz），能画图 |
+| 声音 | 无 | **喇叭 + 音频解码**，私有 `.dat` 格式（22050 Hz / 8bit / 46 字节头） | **蜂鸣器**（GPIO21 PWM），能唱歌 |
+| 按键 | BOOT / RST | **A/B/C 三键**（直读 GPIO 10 / 1 / 3） | **A/B/C/D 四键** |
+| 传感器与扩展 | 13 个 GPIO 裸露 | **SC7A20 加速度计**；**P1/P2 扩展口**（P1→GPIO5、P2→GPIO4），可插红外/RGB 配件 | **2MB PSRAM**（"大书包"），撑得起 AI 与网络电台 |
+| 协处理器 | **无** | **有一颗国产 MCU**：UART1 TX=8 / RX=9 @460800，专管点阵、录音播放、加速度计 | **有**，同家族设计 |
+| 软件 | 标准 MicroPython | 厂方私有 `controlBoard` / `basic` / `actuator` / `sensor` `.mpy` | `forNewPy1_241113` / `initPy1()` |
+| 供电 | 5V → 3.3V LDO | USB-C + 板内电源管理 | USB-C + 板内电源管理 |
+
+由此带来的**能力**（这才是教育板的重点）：
+
+- **Zero**：点阵滚 HELLO、播放录音/自制的中文欢迎语、按键发声，
+  接上 P1 红外模块 + P2 RGB 彩灯板就能做"有人来就写字、说话、闪灯"的迎宾小机器人，
+  还能刷小智 AI 固件。全部靠 `cb.led_show_string_async()`、`cb.playAsync()`、
+  `actuator.ShowRainbow()`、`sensor.read_infrared_sensor()` 这些现成积木。
+- **One S**：彩屏画 HELLO、四键换色唱歌、刷"四合一"固件玩小智 AI 与网络收音机，
+  靠的是屏幕驱动 + 蜂鸣器 + PSRAM + 协处理器这一整套板载设备。
+- **Mini 小车**（同为 ESP32-C3）更极端：两路减速电机、循迹探头、14500 锂电与充电管理，
+  塞进一块带 LEGO 孔位的小车板里。
+
+> 换句话说：**基础板把 13 只手全交给你，Alpha Pi 把一整个电子实验室压缩、叠放、
+> 排布进同样小的板子里**，还写好了现成积木，让小朋友上课时只想"我要做什么"，
+> 不用先焊一星期电路。个头没大多少，能做的事却多得多。
+
+### 0.3 发展顺序与 Alpha Pi 的来源
+
+```
+2014 ESP8266（5 美元 Wi-Fi 模块，被创客"反客为主"）
+  → 2016 ESP32（双核 + 蓝牙 + ESP-IDF）
+  → 2019 ESP32-S2（One S 的大脑）
+  → 2020.11 ESP32-C3（乐鑫首款 RISC-V，内置 USB Serial/JTAG 与封装内 Flash）
+  → 通用开发板如 ESP32-C3 Super Mini（把芯片、天线、稳压、USB 做成最小系统）
+  → 核桃编程在同类芯片上加屏幕/声音/按键/协处理器/电源管理/外壳
+  → Alpha Pi Zero、One S、Mini 教育板
+```
+
+面向小学生的完整故事、引脚定义、常用命令、刷固件与联网、供电引申，
+单独写在 [`kids-science/esp32-c3-supermini-for-beginners.md`](kids-science/esp32-c3-supermini-for-beginners.md)。
 
 ---
 
@@ -313,20 +390,20 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | --- | --- |
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
-| `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（只讲 Zero，含四课与按键连线答疑） |
-| `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件） |
+| `kids-science/esp32-c3-supermini-for-beginners.md` | 面向小学生的**基础板科普**：ESP32 发展简史、引脚定义、常用命令、刷固件、联网、供电与 Alpha Pi 来源 |
+| `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（含四课与按键连线答疑；开篇第零节先讲基础板与来龙去脉） |
+| `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件；开篇第零节先讲基础板与 ESP32-S2 的分支） |
 | `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
-| `kids-science/*.svg` | 科普文配套插图；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
+| `kids-science/*.svg` | 科普文配套插图；基础板：`esp32-c3-supermini-board.svg`；Zero 第 3 课：`ir-rgb.svg`；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
 | `code/board/` | 各板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py` / 第 3 课三步 `ir_step1_c3.py`、`ir_step2_c3.py`、`ir_rgb_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
 | `code/host/` | 串口、部署、分块上传等主机工具；One S 部署用 `deploy_ones.py`（自动备份原 main.py） |
-| `code/host/` | 串口、部署、分块上传等主机工具 |
 | `code/firmware/` | One S 厂方可读固件副本 |
 | `code/firmware_bin/` | Zero 厂方 `.mpy`（`controlBoard/basic/actuator/sensor`）+ 探索中后期镜像 `alphapi_c3_running_backup.bin`、`alphapi_c3_safe.bin` |
 | `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`） |
 | `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
 | `audio/` | Zero 的音频素材与中间文件：A/B/C 字母音、`welcome.dat`（"你好呀，欢迎欢迎"）及其 wav/u8 中间文件 |
 | `tools/make_voice.py` | 把一句话做成板载声音卡片（TTS 合成 → 22050Hz/8bit → 46 字节头 → 可选上传） |
-| `images/` | 板子照片与 One S 游戏截图（`07` One S、`08` Zero） |
+| `images/` | 板子照片与 One S 游戏截图（`07` One S、`08` Zero、`19~21` ESP32-C3 Super Mini 正面/芯片/背面） |
 
 全程未接触、未上传任何本机机密或敏感信息。

@@ -417,3 +417,66 @@ def Loop1():
 
 > 教学副产品：这个坑正好呼应第五节"别把小助手问晕"——
 > 一件事的节奏不能拖累另一件事，已写进课文作为"为什么会这样"的一部分。
+
+---
+
+## 4.8 新增基础参照板：ESP32-C3 Super Mini（2026-12-17）
+
+用户提供三张实物照片，要求把这块通用板作为"素板/地基"补进 README 与两篇儿童科普文，
+并单独写一篇小学生科普。照片已归档为 `images/19-esp32-c3-supermini-front.jpg`、
+`20-esp32-c3-supermini-chip.jpg`、`21-esp32-c3-supermini-back.jpg`。
+
+### 4.8.1 照片能确认的硬件
+
+- 芯片丝印 `ESP32-C3 / 502025 / FH4P4P9130 / FE04MCM164` → **ESP32-C3FH4**
+  （F=封装内 Flash，H=高温，4=4MB）；40MHz 晶振（`CEC 8L 40.00L`）；
+  USB-C；BOOT / RST 两颗实体按键；底部红色陶瓷天线；半孔（castellated）引脚。
+- 背面丝印 `V1601` + `ESP32-C3 Super Mini`，左侧 `5V/G/3.3/4/3/2/1/0`、
+  右侧 `5/6/7/8/9/10/20/21`，数字即 GPIO 编号。
+- 通用板通行规格（多份 pinout 资料一致）：22.5×18 mm，13 个 GPIO（0～10、20、21），
+  GPIO8 蓝灯低电平点亮、GPIO9=BOOT，strapping 脚为 2/8/9，
+  GPIO18/19 为原生 USB D-/D+，GPIO11～17 接封装内 Flash，
+  3.3V 逻辑不耐 5V，ME6211 类 LDO，深睡约 43 μA。
+
+### 4.8.2 与本仓库三块 Alpha Pi 的关系
+
+| 维度 | Super Mini | Alpha Pi |
+| --- | --- | --- |
+| 大脑 | ESP32-C3FH4 | Zero / Mini 同为 C3；One S 是 ESP32-S2 |
+| USB | 原生 USB Serial/JTAG，无转串口芯片 | 同为原生 USB（Mini 读 Flash 不稳定的根因） |
+| 协处理器 | **无** | 有一颗国产 MCU，UART1 TX=8/RX=9 @460800 |
+| GPIO | 13 个全引出且有丝印 | 只留 P1/P2（P1→5、P2→4），无丝印 |
+| 刷机 | BOOT+RST 实体键，随时可救 | 无 BOOT 键，假死需物理拔插 |
+
+两个关键点：
+- **GPIO8/9 冲突**：Zero 上 8/9 是协处理器 UART，本板上 8 是蓝灯兼 I2C SDA、
+  9 是 BOOT 兼 I2C SCL，两边代码不可互搬。
+- **20/21 明引出的 UART0**：正是 `EXPLORATION_ALPHA_PI_MINI.md` 附录 B 里
+  在 Mini 上要靠"扫脚法"寻找的 UART0 TX/RX（21/20），本板可作路线 A 的安全练习靶。
+  但它的 USB 是设备侧原生 USB，**不能**反过来当 USB-UART 适配器用。
+
+### 4.8.3 历史与命名口径（已核实）
+
+乐鑫 2008 上海创立 → 2013 ESP8089 → **2014 ESP8266**（5 美元 Wi-Fi 模块，
+Hackaday 2014-08-26 文章引爆，社区反客为主；2014-10 放 SDK；
+Ivan Grokhotkov 移植 Arduino 后 2016 被乐鑫聘为软件平台负责人）
+→ **2016 ESP32** → **2019 ESP32-S2**（One S 的大脑）
+→ **2020-11-27 ESP32-C3 公布**（首款 RISC-V 主芯片，内置 USB Serial/JTAG，
+2021 量产出货）；RISC-V 起于 2010 年 UC Berkeley，读作 risk-five，基础指令 <50 条。
+2019-06-13 ESP32 曾随 MAPHEUS-8 探测火箭升空（乐鑫官网新闻）。
+
+### 4.8.4 本次产出
+
+- 新科普文 `kids-science/esp32-c3-supermini-for-beginners.md`：发展简史与轶事、
+  引脚逐脚速查、常用命令与 REPL、esptool 刷固件、MicroPython 联网、供电引申
+  （含 Mini 的 1.5V AA 电压不足 / 14500 锂电教训）、"素板 vs Alpha Pi"收尾。
+- 新插图 `kids-science/esp32-c3-supermini-board.svg`（板子地图 + 16 个引脚功能）。
+- `README.md` 新增第 0 节"先有基础板，才有 Alpha Pi"，含基础板底子、
+  **Zero / One S 板载设备与能力对照表**、发展顺序与来源；目录表同步。
+- 两篇儿童科普文各加"零、故事从一块素板开始"（时间线 + Alpha Pi 来源 +
+  个头小本事多），并把引言改为"主线只讲…开头先认识基础板"。
+  One S 篇特别点明 S2 是 2019 年带屏幕/USB OTG 的分支，与 C3 分工不同。
+
+> 说明：本板写作时**未接电脑**（`ls /dev/cu.usbmodem*` 为空），
+> 新科普文中的 esptool / mpremote / MicroPython 命令均为官方标准用法、
+> 未在本板逐条实测；同一套 esptool 流程在 Mini 探索中已反复验证。
