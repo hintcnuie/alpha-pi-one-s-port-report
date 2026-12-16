@@ -3,13 +3,14 @@
 > 写给三年级以上（以及所有好奇的）小朋友的入门科普。  
 > 只讲 **Alpha Pi One S（A/B/C/D 四键、彩色屏幕板）**，不掺和另一块三键小灯板 Zero。  
 > 读完你会知道：怎么把代码送进这块板子、怎么让彩屏画画、怎么按按钮唱歌，
-> 最后怎么给它"换一颗大脑"，让它变成会听话的小智 AI 和网络收音机。
+> 怎么给它"换一颗大脑"玩小智 AI 和网络收音机，最后怎么找官方固件、怎么刷回官方固件。
 
 这篇故事像爬一栋四层小楼，每层都按"**做什么 → 怎么做 → 代码 → 每行意思 → 怎么运行 → 看到什么 → 为什么会这样**"讲：
 
 1. **第 1 课**：让彩色屏幕显示 HELLO，学会把代码上传并运行（第一节）。
 2. **第 2 课**：按四个按钮 A/B/C/D，屏幕换颜色、喇叭唱歌（第二节）。
-3. **第 3 课**：给板子刷上"四合一"固件，让它玩小智 AI、听收音机（第三节起）。
+3. **第 3 课**：给板子刷上"四合一"固件，让它玩小智 AI、听收音机（第三节）。
+4. **第 4 课**：怎么找官方固件、怎么刷官方固件、刷坏了怎么恢复（第四节，文章最后）。
 
 > 想先看另一块三键小灯板 Zero 是怎么入门的？那篇在 [`zero-for-beginners.md`](zero-for-beginners.md)，本文不混讲。
 
@@ -365,11 +366,191 @@ python code/host/deploy_ones.py code/board/hello_keys_ones.py
   `alphapi_one_s_v18_full_8MB.bin`，执行：
 
   ```bash
-  python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 \
+  python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
     write-flash 0x0 alphapi_one_s_v18_full_8MB.bin
   ```
 
-  刷完就回到我们第 1、2 课的样子了。
+  刷完就回到我们第 1、2 课的样子了。**这一招的完整步骤、官方固件怎么找、每一步为什么这样做，见下面第四节。**
+
+---
+
+## 第四节 · 第 4 课：官方固件怎么找、怎么刷、怎么恢复
+
+前三课里，我们学会了让官方固件跑我们自己的 `main.py`（第 1、2 课），也学会了给板子换上社区的"四合一"大固件（第 3 课）。  
+可明天要上课了，板子得回到它出厂时的样子——**官方固件**。这一节就把"找官方固件、刷官方固件、救回板子"一次讲清楚，一步一步都能照着做。
+
+> ⚠️ **先记住一句话**：刷整片固件会清空板子里我们自己放的程序、声音卡片和设置，全部回到出厂状态。  
+> 刷之前先确认手里有 `alphapi_one_s_v18_full_8MB.bin` 这份 8MB 整片备份！
+
+### 4.1 先分清三样东西，别把它们混在一起
+
+| 名字 | 它是什么 | 怎么来的 | 刷掉会怎样 |
+| --- | --- | --- | --- |
+| **官方固件** | 板子出厂自带的 MicroPython 系统（`forNewPy1_241113`、`initPy1()` 等厂方库 + 出厂示例），就是第 1、2 课运行的环境 | 出厂自带；极重要：**刷机前要自己备份整片 8MB** | — |
+| **四合一 / 五合一固件** | 社区作者 mastomato 做的另一套系统（小智 AI + 游戏 + 收音机 + 计时/节拍器） | 第 3 课从 `github.com/mastomato/AlphaPi-OneS-4in1` 下载 | 刷后板子不再跑 MicroPython，第 1、2 课的代码都用不了，要刷回官方才能上课 |
+| **`main.py` 程序** | 官方固件里的"开机清单" | 我们用 `deploy_ones.py` 上传的 HELLO、按键发声程序 | 只换"清单"，不碰固件；重新 deploy 一次就换回来 |
+
+> 一句话：用 `deploy_ones.py` 换 `main.py` 只是"换作业"，不算"刷固件"；  
+> 刷四合一、刷官方固件才是"换大脑"。换大脑要动整片 Flash，必须用备份。
+
+### 4.2 怎样找到官方固件？
+
+**最可靠的办法：刷机前，先从自己的板子上把整片 Flash 备份下来。**  
+这份备份就是这台板子的"官方固件照片"，原汁原味，别人给不了。备份命令（在 `conda activate alphapi` 之后运行）：
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
+  read-flash 0x0 0x800000 alphapi_one_s_v18_full_8MB.bin
+```
+
+- `read-flash`：把 Flash 里的内容读出来；
+- `0x0`：从 Flash 最开头读；
+- `0x800000`：读 8,388,608 字节，正好是 One S V1.8 的 **8MB**（十六进制 `0x800000` = 8×1024×1024）；
+- `--no-stub`：不使用临时下载小助手，直接和芯片 ROM 说话（这块板的 USB 通路对 stub 不友好，**读写都用 `--no-stub` 最稳**）；
+- 读整片大概要 **9 分钟**，中途不要拔线、不要断电。
+
+备份好后，在终端确认文件大小和指纹（MD5）：
+
+```bash
+ls -l alphapi_one_s_v18_full_8MB.bin     # 应为 8388608 字节
+md5 alphapi_one_s_v18_full_8MB.bin       # Linux 用 md5sum；本机实测值：
+# 03c4217dab2c18eb3ad6f8c10a9d7c4a
+```
+
+本项目的 `alphapi_one_s_v18_full_8MB.bin` 就放在仓库根目录，**这就是本机 One S V1.8 的官方固件备份**，下面第 4.3 节就是用它恢复。
+
+**网上还能不能下到"官方固件"？要小心：**
+
+- 厂商 AlphaPi 的公开资料页是 `http://lingxi.hetao101.com/alphapi`，但页面内容很少，**并没有给 One S V1.8 提供一个"下载整片官方镜像"的按钮**；AlphaPi 硬件和固件版本很多，网上的资料大多是老版本（4MB 三键点阵板），不能拿来刷 One S。
+- 社区仓库 `github.com/chaos-cl/alphapi-ones` 整理了 One S V1.8 的逆向资料，也记录了"出厂 8MB 备份"，但因为版权原因，那份 8MB 镜像**没有放进公开仓库**（只留了说明）。它可以帮助我们核对方法，不能当作下载源。
+- 不要混淆这几个仓库：
+  - `github.com/mastomato/AlphaPi-OneS-4in1`：这是**第三方**四合一/五合一固件，不是官方 MicroPython 固件（第 3 课用）。
+  - `github.com/shj4588/AlphaPi-STEM-XIAOZHI`：给 **Zero（三键点阵板）** 用的第三方小智固件，**不能刷到 One S**。
+  - `github.com/eggfly/AlphaPi`：老版 4MB 三键点阵板的逆向资料，**不适用于 One S V1.8（8MB、彩屏、四键）**。
+- 所以结论是：**官方固件以自己板子的 8MB 备份为准**；别人同型号板子的备份可能因出厂批次、演示程序不同而有差异，不要轻易混用。没有备份时，请找老师或厂商要对应批次的整片镜像，不要从不明来源下载。
+
+### 4.3 怎样刷官方固件？（把 8MB 备份写回去，一步一步来）
+
+**第 1 步：认清板子、只接一块。**  
+只把 One S 接到电脑（不要同时插 Zero/Mini），打开终端确认端口：
+
+```bash
+ls /dev/cu.usbmodem*
+# 应看到 /dev/cu.usbmodemAlphaPi_ONES2
+```
+
+**第 2 步：进入项目环境，确认文件。**  
+每次新开终端都要先进入本项目专属的 conda 环境（不要用 base，也不要直接用系统 Python）：
+
+```bash
+conda activate alphapi
+python -m esptool version          # 应显示 esptool v5.x
+ls -l alphapi_one_s_v18_full_8MB.bin   # 应为 8388608 字节
+md5 alphapi_one_s_v18_full_8MB.bin     # 应为 03c4217dab2c18eb3ad6f8c10a9d7c4a
+```
+
+**第 3 步：关掉占用串口的程序。**  
+把串口监视器、Thonny、REPL 窗口、其他终端里正在用这个端口的程序都关掉。  
+*为什么*：一个串口同一时间只能被一个程序使用，占着就会连不上。
+
+**第 4 步：确认芯片能应答（不改数据，只读身份）。**
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub flash-id
+```
+
+看到 `ESP32-S2R2`、`8MB`、`Embedded PSRAM 2MB` 就说明连上了。  
+**如果报 `Failed to connect ... No serial data received` 或 `Failed to start stub flasher`：**
+
+1. 把板子左侧的电源开关拨到 **OFF**，等 2 秒再拨回 **ON**（没有开关的就把 USB 线拔掉等 5 秒再插回去）；
+2. 确认用的是**能传数据**的 USB 线、直接插电脑，不经过 hub；
+3. 确认没有别的程序占着串口；
+4. 再运行一次上面的 `flash-id`（`--no-stub` 一定要带）。
+
+**第 5 步：写入官方备份（最关键的一条命令）。**
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
+  --baud 460800 write-flash 0x0 alphapi_one_s_v18_full_8MB.bin
+```
+
+逐个解释给你听：
+
+- `--chip esp32s2`：告诉工具这块板子的大脑是 ESP32-S2；写错型号它会拒绝执行。
+- `--no-stub`：不加载临时下载小助手，直接跟芯片 ROM 对话（前面说过，这块板用 no-stub 最稳）。
+- `--baud 460800`：传输速度 460800。**如果出现连接/数据错误，把 `--baud 460800` 去掉**（用默认 115200 更慢但更稳），命令其余部分不变。
+- `write-flash 0x0`：把文件从 Flash 的 **0x0（最开头）**开始写。  
+  **整片 8MB 镜像必须写 `0x0`**，不能只写 `0x1000`、`0x8000` 或 `0x20000`——那些地址只写 bootloader/分区表/应用，整片镜像会错位，板子起不来。
+- 最后的文件名：就是第 4.2 节那份 8MB 整片备份。
+
+运行后会出现进度条，等它走到 **100%**。esptool 会做写后校验；中途**千万不要拔线、断电或关终端**。  
+刷完工具会尝试复位并显示 `Hash of data verified.`。**本次实测数据**：460800 波特率下，擦除约 30 秒、写入 8MB 约 4 分 53 秒（总共约 5 分半），最后出现 `Hash of data verified.` 就说明写入内容与备份完全一致。
+
+> 如果上一步 `flash-id` 输出过 `Staying in bootloader.`（板子已经停在下载模式），写固件时在命令里加上 `--before no-reset`，其余不变；否则不用加。
+
+**第 6 步：断电重启，确认结果（这一步别省）。**
+
+- 把板子左侧电源开关拨到 **OFF**，等约 2 秒再拨回 **ON**（没有开关的就拔插 USB）。
+  *为什么*：本次实测 esptool 的软件复位（`Hard resetting via RTS pin...`）没有让这块板子重新启动；
+  断电重启后它才真正跑起官方固件。
+- 重启后屏幕会回到**出厂官方界面**（厂方示例程序），不再是四合一菜单，也不是我们写的 HELLO；
+- 串口也能读到官方文件系统（`forNewPy1_241113.mpy`、`ht_main.py`、`controlBoardOneS.mpy` 等）和出厂 `main.py`；
+- 想再确认一次 Flash 内容，可以运行校验命令（要再读一遍 8MB，花几分钟）：
+
+  ```bash
+  python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
+    verify-flash 0x0 alphapi_one_s_v18_full_8MB.bin
+  ```
+
+  看到验证通过，就说明板子里的内容和备份逐字节一致。
+
+**刷回官方后要知道的几件事：**
+
+- 我们之前放进板子的 `main.py`、`A.dat/B.dat/C.dat`、`welcome.dat` 等都被清掉了，板子回到刚出厂的样子；
+- 要再上第 1 课，直接 `python code/host/deploy_ones.py code/board/hello_display_ones.py` 即可；
+- 要再上第 2 课，先重新上传 `A.dat/B.dat/C.dat` 声音卡片，再 `deploy_ones.py code/board/hello_keys_ones.py`；
+- 官方固件的 `main.py` 是厂方示例，不是我们的 HELLO，这很正常。
+
+### 4.4 刷坏了、或者刷了四合一／小智，怎么救回来？
+
+先看一张"遇到什么情况用哪招"的表：
+
+| 遇到的情况 | 用哪一招 | 会不会丢程序/设置 |
+| --- | --- | --- |
+| 只想改屏幕上的字、换一个自己的程序 | `python code/host/deploy_ones.py code/board/xxx.py`（只换 `main.py`） | 只换开机程序，固件和声音卡片还在 |
+| 板子假死、REPL 完全没回显 | 电源开关 OFF→ON（或拔插 USB），等几秒 | 不丢数据 |
+| 想玩小智 AI / 游戏 / 收音机 | 第 3 课：`flash_cli.py --mode app`（保留配置）或 `--mode full`（清空配置） | app 保留配置；full 清空 |
+| 要回官方 MicroPython 固件 | 第 4.3 节：`write-flash 0x0 alphapi_one_s_v18_full_8MB.bin` | 整片恢复出厂，自加的程序/声音会消失 |
+| 刷了四合一后想回官方 | 先让板子进入下载模式，再执行第 4.3 节同一条 `write-flash 0x0 ...` 命令 | 同上 |
+
+**几种常见"翻车"怎么处理：**
+
+1. **`No serial data received` / `Failed to connect`**：  
+   先物理断电（OFF→ON 或拔插 USB）再试；只插一块板；关掉占用串口的程序；命令里带 `--no-stub`；别用 `sudo`。如果套了 USB hub 或用了充电线，换一根能传数据的线直插电脑。
+2. **`Failed to start stub flasher`**：  
+   这是这块板的 USB 通路对临时 stub 不稳定。**加上 `--no-stub`** 重试即可（读备份、写固件、校验都应带 `--no-stub`）。有时失败后串口会没响应，需要把电源开关 OFF→ON 或拔插 USB 一次。
+3. **刷到一半失败/中断**：  
+   不要慌，ESP32-S2 的下载模式在芯片 ROM 里，只要电脑还能识别到串口，就能重新刷。重新断电上电，再运行第 4.3 节 `write-flash 0x0` 命令即可；必要时先 `python -m esptool ... --no-stub erase-flash` 再写整片（会清空全部，再写回备份就恢复）。
+4. **刷了四合一，现在想回官方**：  
+   先按四合一发布页的方法让板子进入下载模式（发布页写的是"关机 → 按住 BOOT → 开机 → 等 2 秒松开"）；连上后直接执行第 4.3 节 `write-flash 0x0 alphapi_one_s_v18_full_8MB.bin`，不需要先刷回四合一的其他版本。
+5. **只是我们的 `main.py` 把板子弄假死了，官方固件本身还在**：  
+   先物理断电，再让电脑串口连上；若还能连，运行：
+   ```bash
+   python code/host/deploy_ones.py code/board/main_safe_ones.py
+   ```
+   先让板子待机稳定下来，再重新部署正确程序。若串口完全没回显，就按第 4.3 节整片写回备份（官方固件完好时也可只覆盖 `main.py`，但整片恢复最彻底）。
+6. **千万不能做的事**：把 Zero 的小智固件刷到 One S；把别的板的 4MB 镜像写进 One S；刷机中途拔线；同时插两块板导致端口认错。
+
+### 4.5 本节小问答
+
+- **为什么官方固件要自己备份？**  
+  因为厂商没有公开每个批次的 8MB 整片镜像，刷机前自己的备份就是唯一靠得住的"还原点"。
+- **为什么整片要写 `0x0`？**  
+  整片镜像是从 Flash 第一个字节开始的完整照片（含 bootloader、分区表、NVS、文件系统、出厂程序），必须从 `0x0` 整块写；从 `0x20000` 写只是写一部分，拼不起来。
+- **为什么老要加 `--no-stub`？**  
+  这块板的 USB 通信对 esptool 的临时下载小助手（stub）不稳定，实测会 `Failed to start stub flasher`；直接跟芯片 ROM 的 `--no-stub` 模式更可靠。
+- **刷完官方固件，为什么屏幕不是 HELLO？**  
+  因为官方固件自带的 `main.py` 是厂方出厂示例；HELLO 是我们自己写进 `main.py` 的"作业"，重新 deploy 一次就有了。
 
 ---
 
@@ -390,3 +571,6 @@ python code/host/deploy_ones.py code/board/hello_keys_ones.py
   [`../code/ARCHITECTURE.md`](../code/ARCHITECTURE.md) 和 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md)。
 - 刷机固件地址：四合一 `github.com/mastomato/AlphaPi-OneS-4in1`；
   Zero 专用小智 `github.com/shj4588/AlphaPi-STEM-XIAOZHI`（**勿刷到 One S**）。
+- 官方固件备份：`alphapi_one_s_v18_full_8MB.bin`（8,388,608 字节，MD5 `03c4217dab2c18eb3ad6f8c10a9d7c4a`），
+  恢复命令与详细步骤见本文第四节；截至 2026-12 厂商未公开提供 One S V1.8 整片镜像下载，
+  请不要从不明来源下载所谓"官方固件"。

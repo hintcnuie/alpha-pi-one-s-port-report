@@ -262,6 +262,19 @@ python -m esptool --port <串口> --chip <esp32c3 或 esp32s2> \
   write-flash 0x0 <备份镜像.bin>
 ```
 
+One S V1.8 实测可用（2026-12-16，恢复官方固件）：
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
+  --baud 460800 --before no-reset --after hard-reset \
+  write-flash 0x0 alphapi_one_s_v18_full_8MB.bin
+```
+
+- 必须带 `--no-stub`（stub 上传会 `Failed to start stub flasher`）；失败后串口无响应时物理 OFF→ON。
+- 擦除约 30 秒、写入约 4 分 53 秒，输出 `Hash of data verified.` 即写入正确。
+- 写完后 `Hard resetting via RTS pin...` 未必真正重启，需手动把电源开关 OFF→ON；
+  重启后回到出厂 MicroPython 官方固件（此前部署的 main.py 与音频文件被清空）。
+
 如果板子状态很乱，可先 `erase-flash` 再写回整片备份（会恢复 NVS/校准数据）。
 
 ### 6.3 只恢复应用

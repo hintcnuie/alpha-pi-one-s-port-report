@@ -31,6 +31,21 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub 
   read-flash 0x0 0x800000 alphapi_one_s_v18_full_8MB.bin
 ```
 
+**2026-12-16 夜间恢复官方固件实测**：用同一份备份整片写回成功。
+
+```bash
+python -m esptool --port /dev/cu.usbmodemAlphaPi_ONES2 --chip esp32s2 --no-stub \
+  --baud 460800 --before no-reset --after hard-reset \
+  write-flash 0x0 alphapi_one_s_v18_full_8MB.bin
+```
+
+- 擦除约 30 秒、写入 8MB 约 4 分 53 秒，结束时输出 `Hash of data verified.`；
+- 本板 esptool 的 stub 上传会失败（`Failed to start stub flasher`），读写都要 `--no-stub`；
+  失败后串口可能无响应，物理 OFF→ON 即可恢复；
+- 写完后 `Hard resetting via RTS pin...` 并未真正重启，**必须把电源开关 OFF→ON**；
+- 重启后官方固件正常，串口回读到 `forNewPy1_241113.mpy`、`ht_main.py` 等完整文件系统与出厂 `main.py`；
+- 本次刷回后，此前部署的 `main.py`、`A.dat/B.dat/C.dat`、`welcome.dat` 等已被清空，回到出厂状态。
+
 ## 2. 文件系统（从板上回读）
 
 根目录含完整厂方运行库，关键项：
