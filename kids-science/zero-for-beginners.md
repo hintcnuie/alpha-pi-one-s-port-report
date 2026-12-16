@@ -4,11 +4,12 @@
 > 只讲 **Alpha Pi Zero（A/B/C 三键板）**，不掺和其他板子。  
 > 读完你会知道：一块小小的板子，怎么把代码送进去、怎么滚 HELLO、怎么听按钮、怎么"开口说话"。
 
-这篇故事按三层楼梯往上走，每一课都按"**做什么 → 怎么做 → 代码 → 每行意思 → 怎么运行 → 看到什么 → 为什么会这样**"的顺序讲：
+这篇故事按四层楼梯往上走，每一课都按"**做什么 → 怎么做 → 代码 → 每行意思 → 怎么运行 → 看到什么 → 为什么会这样**"的顺序讲：
 
 1. **第 1 课**：只让点阵显示 HELLO，学会把代码上传并运行（第 1.1、1.2 节）。
 2. **第 2 课**：让文字更听话，再加上按钮和声音（第二节到第七节）。
-3. **第 3 课**：给板子刷上小智 AI，让它真的会"听"和"答"（第八节）。
+3. **第 3 课**：给板子接上"红外眼睛"和"RGB 彩灯"，学会读传感器、点亮彩灯（第八节）。
+4. **第 4 课**：给板子刷上小智 AI，让它真的会"听"和"答"（第九节）。
 
 > 想看看另一块四键彩屏板 One S 能玩什么？那篇单独放在 [`one-s-showcase.md`](one-s-showcase.md)，本文不混讲。
 
@@ -365,7 +366,159 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
 ---
 
-## 八、第 3 课：给 Zero 刷上小智 AI
+## 八、第 3 课：给 Zero 装上"红外眼睛"和"RGB 彩灯"
+
+前两课，Zero 都靠它自己身上的点阵、按键和喇叭玩。  
+今天桌上又出现了两块小配件，像是给这位"新同学"装上了新器官：
+
+- **一块黑色半球的板子**：背面印着 `INFRARED`，是它的**红外眼睛**，插在板子的 **P1** 口；
+- **一块印着 1～14 号小灯圈圈的板子**：印着 `RGB`，是它的**彩灯板**，插在 **P2** 口。
+
+![红外模块](../images/16-alphapi-infrared-module.jpg)
+
+*图：红外模块（黑色半球是它的"眼睛"，背面印着 INFRARED v1.05）。*
+
+![RGB 彩灯板](../images/18-alphapi-rgb-board.jpg)
+
+*图：RGB 彩灯板，14 颗小灯摆成一圈，板上印着 1～14 的编号。*
+
+### 8.1 先认一认 P1 和 P2
+
+Zero 左边有两个小插口，一个叫 **P1**，一个叫 **P2**。  
+板子的固件里记着一张对照表（`controlBoard.gpio = {1: 5, 2: 4}`），翻译过来就是：
+
+| 插口 | 接到大脑的第几根"手指"（GPIO） | 我们这次插什么 |
+| --- | --- | --- |
+| P1 | 5 号 | 红外模块 |
+| P2 | 4 号 | RGB 彩灯板 |
+
+所以写程序时会看到这两个数字：**红外用 `"5"`，彩灯用 `"4"`**。  
+插错了也没关系，把程序里的 5 和 4 对调一下就好。
+
+### 8.2 第一步：让 14 颗小灯亮起来
+
+**要做什么？** 先不管红外，只让那块彩灯板亮起来。
+
+**代码长这样**：
+
+```python
+import actuator
+from basic import DataStruct
+
+actuator.InitNP(DataStruct("4"))           # P2 口：认一认这串 14 颗的彩灯
+actuator.SetBrightness(DataStruct("60"))   # 亮度 60（0～100）
+
+actuator.setPixelColor(DataStruct("0"), DataStruct(0xFF0000))  # 第 1 颗：红
+actuator.setPixelColor(DataStruct("1"), DataStruct(0x00FF00))  # 第 2 颗：绿
+actuator.setPixelColor(DataStruct("2"), DataStruct(0x0000FF))  # 第 3 颗：蓝
+```
+
+**每一行都在说什么？**
+
+- `import actuator`：借"动作工具箱"，彩灯归它管。
+- `actuator.InitNP(DataStruct("4"))`：`NP` 是彩灯串（NeoPixel）的缩写。  
+  `"4"` 是 P2 口的 4 号脚——大脑在这里找到了 **14 颗** 串成一串的彩灯。
+- `actuator.SetBrightness(DataStruct("60"))`：把亮度调成 60，0 是最暗、100 是最亮。
+- `actuator.setPixelColor(DataStruct("0"), DataStruct(0xFF0000))`：  
+  第一个数是"第几颗灯"（**从 0 开始数**，板上的 1 号对应程序里的 0），  
+  第二个是颜色——`0xFF0000` 是红、`0x00FF00` 是绿、`0x0000FF` 是蓝。
+- 想一次全亮？还有一句 `actuator.ShowRainbow()`：14 颗灯会排成一道彩虹。
+
+**会看到什么结果？** 彩灯板上 1、2、3 号灯分别亮起红、绿、蓝；  
+再运行 `actuator.ShowRainbow()`，一整圈灯会变成彩虹。
+
+### 8.3 第二步：让红外"眼睛"看见你
+
+**要做什么？** 让大脑问一问红外模块："前面有人吗？"
+
+**代码长这样**：
+
+```python
+import sensor
+from basic import DataStruct
+
+v = sensor.read_infrared_sensor(DataStruct("5"))   # P1 口：读红外
+print(v)      # 没人时是 0；有人动时是 1
+```
+
+**每一行都在说什么？**
+
+- `import sensor`：借"感觉工具箱"，红外归它管。
+- `sensor.read_infrared_sensor(DataStruct("5"))`：读 5 号脚（P1）的红外模块。  
+  它告诉大脑一个数：**0 = 没动静，1 = 有人动**。
+- `print(v)`：把结果打在电脑上，我们就能看见了。
+
+**小知识**：这个红外模块是个"人体红外感应"小门卫，它感觉的是**热乎乎的身体在动**，
+所以站着不动它可能没反应，**要挥挥手**。另外它刚插上电要**先安静十几秒"预热"**；
+一旦看到人，它会保持"1"大约 **5 秒**，然后自己回到 0。
+
+### 8.4 第三步：合起来——有人过来，彩灯亮一片
+
+现在把两个本领装进一个程序：**看到有人 → 彩灯变彩虹；人走了 → 彩灯全灭**。  
+完整代码在 `../code/board/ir_rgb_c3.py`：
+
+```python
+import time
+import sensor
+import actuator
+from basic import DataStruct
+
+IR_PIN = "5"     # P1：红外模块
+RGB_PIN = "4"    # P2：RGB 彩灯板（14 颗）
+
+actuator.InitNP(DataStruct(RGB_PIN))
+actuator.SetBrightness(DataStruct("60"))
+
+def clear():
+    for i in range(14):                     # 把 14 颗灯全部熄灭
+        actuator.setPixelColor(DataStruct(str(i)), DataStruct(0))
+
+clear()          # 开机先把灯全部关掉
+was = 0          # 上一次看到的状态：0 = 没人
+
+while True:
+    cur = sensor.read_infrared_sensor(DataStruct(IR_PIN))
+    if cur == 1 and was == 0:       # 刚刚有人来
+        actuator.ShowRainbow()      # 亮起彩虹
+    elif cur == 0 and was == 1:     # 刚刚人走了
+        clear()                     # 全部熄灭
+    was = cur
+    time.sleep_ms(100)              # 歇 0.1 秒，再读一次
+```
+
+**每一行都在说什么？**
+
+- `IR_PIN = "5"`、`RGB_PIN = "4"`：把两个插口的编号先写下来，好记。
+- `def clear(): ...`：一个小帮手函数，把 0～13 共 14 颗灯都设成"黑色"（就是熄灭）。
+- `was = 0`：记住"上一次"的状态，一开始先当作没人。
+- `cur = sensor.read_infrared_sensor(...)`：读"这一次"的状态。
+- `if cur == 1 and was == 0`：**只在"刚有人来"的那一下**亮灯——  
+  跟第 2 课按按钮认"上升沿"是同一个道理。
+- `elif cur == 0 and was == 1`：只在"人刚走"的那一下熄灯。
+- `was = cur`：把这一次记下来，变成下一回的"上一次"。
+
+**怎么运行？** 和前面一样：
+
+```bash
+conda activate alphapi
+python code/host/deploy_c3.py code/board/ir_rgb_c3.py
+```
+
+**会看到什么结果？** 一开始 14 颗灯是灭的；  
+你把手伸到黑色半球前面**挥一挥**，彩灯板马上亮起满满一圈彩虹；  
+手拿开，过几秒（红外从 1 回到 0），灯就灭了。
+
+![红外彩灯流程图](ir-rgb.svg)
+
+*图：从"挥手"到"彩虹亮起"的小接力赛。*
+
+**为什么会这样？** 红外模块像门卫一样盯着"有没有人动"：  
+有 → 输出 1；没有 → 输出 0。大脑每 0.1 秒看一次，发现 1 就喊"亮彩虹"，
+发现 0 就喊"全灭"。一块小灯板，就这样学会了"欢迎客人"。
+
+---
+
+## 九、第 4 课：给 Zero 刷上小智 AI
 
 前两课里，板子照着我们写的小清单做事。还有另一种玩法：给它换一本"大书"——  
 **小智 AI 固件**。刷好以后，按住 **C 键**说话，它就能听、能答，  
@@ -437,19 +590,21 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
 ---
 
 
-## 九、自己也来试一试
+## 十、自己也来试一试
 
 - 按一按 A、B、C，听听三张声音卡片有什么不同。
 - 按 C 的时候数一数：是不是听到两遍"西"？（对，C 卡片本来就录了两遍。）
 - 按住 A 不放：它会一直念吗？（答案：不会，因为只认"刚按下"那一下。）
 - 盯着小灯数一数：HELLO 滚完一圈后，是不是又自己开始了？
 - 想一想：如果要把 HELLO 换成你的名字，需要改哪张"格子图"？
+- 在红外模块前挥挥手：彩灯是不是亮了？再等几秒，它是不是自己灭了？
+- 改一改第 3 课的程序：把 `ShowRainbow()` 换成 `setPixelColor` 只点亮 1 号灯，看看会怎样？
 
 想看另一块彩屏板 One S 能玩什么游戏？翻翻 [`one-s-showcase.md`](one-s-showcase.md)。
 
 ---
 
-## 十、给大人的一行小纸条
+## 十一、给大人的一行小纸条
 
 - 本机环境规则（长期有效）：**每个项目用 conda 建自己的环境，禁止污染 base**。
   本项目环境为 `alphapi`（`conda create -n alphapi python=3.11 -y` →
@@ -462,6 +617,10 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   —— 10 Hz 直读 `cb.keys[k].value()` 上升沿触发 `cb.play()`，
   每 3.5 秒重触发一次异步滚动。`C.dat` 是把"西"读两遍、中间插 0.15 秒静音拼成的，
   所以按 C 会听到两次 C 的读音。全程不调 `Update()`，避免协处理器假死。
-- 第 3 课刷机资料见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 3 节；
+- 第 3 课代码：[`../code/board/ir_rgb_c3.py`](../code/board/ir_rgb_c3.py)
+  —— 红外模块接 P1（`sensor.read_infrared_sensor(DataStruct("5"))`），
+  RGB 彩灯板接 P2（`actuator.InitNP(DataStruct("4"))`，14 颗灯，`ShowRainbow()` / `setPixelColor()`）。
+  实测：红外读数 `0/1`，刚上电要预热十几秒，触发后保持 1 约 5 秒；彩灯板 14 颗灯与板上编号 1～14 对应（程序里 0～13）。
+- 第 4 课刷机资料见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 3 节；
   完整调试记录见同一文件。
 - 插图均为 SVG 源文件，与本文同目录，直接用浏览器或 VS Code 打开即可看大图。

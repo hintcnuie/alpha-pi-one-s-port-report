@@ -268,3 +268,43 @@ KEY C pressed -> C.wav
 5. ~~点阵 HELLO + 按键发音~~ ✅ 已完成并实测（见 4.5 节）。板上现运行 `hello_keys_c3.py`。
    注意：音频是预生成上传的静态文件；若要"按一次键实时合成任意文本"，需让板子连 WiFi
    （当前未配置）并在板端手写 HTTP（无 urequests，只有 usocket），成本较高，暂未做。
+
+---
+
+## 4.6 附加配件：红外模块（P1）+ RGB 彩灯板（P2）实测（2026-12-16 下午）
+
+用户找出两块配件：**AlphaPi INFRARED v1.05** 红外模块 + **AlphaPi RGB** 彩灯板
+（14 颗灯，板上印 1～14 编号）。按要求：P1 接红外模块、P2 接 RGB 彩灯板。
+
+### 4.6.1 接口与 API（反编译 + 实测确认）
+
+| 插口 | GPIO | 对应 API |
+| --- | --- | --- |
+| P1 | GPIO5 | `sensor.read_infrared_sensor(DataStruct('5'))` |
+| P2 | GPIO4 | `actuator.InitNP(DataStruct('4'))` |
+
+- `controlBoard.gpio = {2: 4, 1: 5}`（插口→GPIO 对照；与公开资料 P1→GPIO5、P2→GPIO4 一致）。
+- `sensor.mpy` 反编译：`read_infrared_sensor(pin_port_d)` 就是
+  `Pin(DataStruct(pin_port_d).IntValue(), Pin.IN).value()`，返回 `0/1`。
+- `actuator.mpy` 反编译：`InitNP(pin_port)` 固定创建 **14 颗** `neopixel.NeoPixel`；
+  `setPixelColor(index, 0xRRGGBB)`（index 从 0 起，0～13 对应板上 1～14 号）；
+  `SetBrightness(0..100)`；`ShowRainbow()` 一次性设 14 颗为彩虹；
+  `setPixelColor(i, 0)` 即熄灭；`GetBrightness()` 读亮度（默认 10）。
+- 内置课程示例（固件字符串）用的是 `InitNP('5')` + `read_infrared_sensor('4')`——
+  那是 P1 插灯板、P2 插红外的默认接法；本机接线相反，故参数对调（红外 '5'、彩灯 '4'）。
+
+### 4.6.2 实测结果
+
+- RGB：`InitNP('4')` → `len(np)=14`；`SetBrightness('60')`；
+  `setPixelColor('0',0xFF0000)` 后 `rawRGB[0]=(255,0,0)`，1/2 号绿/蓝同理，`ShowRainbow()` 生效；
+  逐颗清零后 `rawRGB` 全 `(0,0,0)`。清 14 颗灯 (~50ms/次)、`ShowRainbow()` (~10ms/次)。
+- 红外：刚上电/读快时一直是 0；**等十几秒预热**后，在黑色半球前挥手，
+  读数 **0→1 并保持约 5 秒**后回 0（实测 5331ms 回落）。
+- 因清灯一次 ~50ms，例程只在"刚有人来/刚走"的边沿动作（与第 2 课上升沿同思路）。
+
+### 4.6.3 产出
+
+- 例程：`code/board/ir_rgb_c3.py`
+- 科普课：`kids-science/zero-for-beginners.md` 第八节"第 3 课：红外眼睛 + RGB 彩灯"；
+  原第 3 课（刷小智 AI）顺延为第九节"第 4 课"。
+- 插图：`kids-science/ir-rgb.svg`；实物照片：`images/16~18-*.jpg`。

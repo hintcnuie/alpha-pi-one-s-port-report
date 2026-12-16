@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="Alpha Pi Zero 第3课：P1 接红外模块、P2 接 RGB 彩灯板；有人挥手时红外读数为1，大脑调用 ShowRainbow 让14颗灯亮起彩虹，人走开读数回0就全灭">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <style>
+      .t { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub { font-size: 16px; fill: #4b5563; }
+      .lab { font-size: 17px; font-weight: 600; fill: #1f2937; }
+      .small { font-size: 14px; fill: #4b5563; }
+      .big { font-family: "Menlo", "Consolas", monospace; font-size: 20px; font-weight: 700; fill: #1d4ed8; }
+      .ar { stroke: #4b5563; stroke-width: 2.5; fill: none; marker-end: url(#ar); }
+    </style>
+  </defs>
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text class="t title" x="40" y="46">装上红外“眼睛”和 RGB“彩灯”</text>
+  <text class="t sub" x="40" y="74">P1 接红外模块（5 号脚），P2 接彩灯板（4 号脚）：有人挥挥手，14 颗灯就亮起彩虹</text>
+
+  <!-- 左：红外模块 -->
+  <rect x="30" y="104" width="230" height="166" rx="16" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+  <ellipse cx="92" cy="160" rx="34" ry="31" fill="#111827"/>
+  <ellipse cx="82" cy="148" rx="9" ry="6" fill="#4b5563"/>
+  <text class="t lab" x="140" y="146">红外模块</text>
+  <text class="t small" x="140" y="168">INFRARED v1.05</text>
+  <text class="t lab" x="56" y="228">接 P1 → 5 号脚</text>
+  <text class="t small" x="56" y="252">平时 0 ・ 挥手 1</text>
+
+  <!-- 中：Zero 板子 -->
+  <rect x="300" y="104" width="360" height="166" rx="16" fill="#eaf3ff" stroke="#6a9cf7" stroke-width="2"/>
+  <text class="t lab" x="322" y="136">Alpha Pi Zero（大脑）</text>
+  <text class="t small" x="322" y="158">每 0.1 秒读一次红外：0 还是 1？</text>
+  <rect x="322" y="176" width="316" height="40" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text class="t small" x="336" y="202">P1 → GPIO5（红外）　P2 → GPIO4（彩灯）</text>
+  <text class="t small" x="322" y="246">插口对照表在固件里：controlBoard.gpio</text>
+
+  <!-- 右：RGB 彩灯板 -->
+  <rect x="700" y="104" width="230" height="166" rx="16" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+  <text class="t lab" x="718" y="136">RGB 彩灯板</text>
+  <text class="t small" x="718" y="156">14 颗灯：编号 1～14</text>
+  <g>
+    <circle cx="728" cy="190" r="7" fill="#ef4444"/><circle cx="757" cy="190" r="7" fill="#f97316"/>
+    <circle cx="786" cy="190" r="7" fill="#eab308"/><circle cx="815" cy="190" r="7" fill="#22c55e"/>
+    <circle cx="844" cy="190" r="7" fill="#06b6d4"/><circle cx="873" cy="190" r="7" fill="#3b82f6"/>
+    <circle cx="902" cy="190" r="7" fill="#a855f7"/>
+    <circle cx="728" cy="222" r="7" fill="#a855f7"/><circle cx="757" cy="222" r="7" fill="#3b82f6"/>
+    <circle cx="786" cy="222" r="7" fill="#06b6d4"/><circle cx="815" cy="222" r="7" fill="#22c55e"/>
+    <circle cx="844" cy="222" r="7" fill="#eab308"/><circle cx="873" cy="222" r="7" fill="#f97316"/>
+    <circle cx="902" cy="222" r="7" fill="#ef4444"/>
+  </g>
+  <text class="t small" x="718" y="254">接 P2 → 4 号脚（程序里从 0 数）</text>
+
+  <!-- 下方流程 -->
+  <g>
+    <rect x="30" y="310" width="160" height="118" rx="14" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+    <text class="t lab" x="46" y="344">① 手一挥</text>
+    <text class="t small" x="46" y="372">黑色半球前动一动</text>
+    <text class="t big" x="46" y="404">0 → 1</text>
+
+    <rect x="212" y="310" width="160" height="118" rx="14" fill="#fff7ed" stroke="#fbbf24" stroke-width="2"/>
+    <text class="t lab" x="228" y="344">② 大脑发现</text>
+    <text class="t small" x="228" y="372">刚变 1 = 有人</text>
+    <text class="t big" x="228" y="404">if cur==1</text>
+
+    <rect x="394" y="310" width="160" height="118" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="2"/>
+    <text class="t lab" x="410" y="344">③ 喊小助手</text>
+    <text class="t small" x="410" y="372">“把彩灯点亮”</text>
+    <text class="t big" x="410" y="404">ShowRainbow</text>
+
+    <rect x="576" y="310" width="160" height="118" rx="14" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+    <text class="t lab" x="592" y="344">④ 14 颗灯</text>
+    <text class="t small" x="592" y="372">彩虹爬满灯板</text>
+    <text class="t small" x="592" y="404">1 号到 14 号</text>
+
+    <rect x="758" y="310" width="172" height="118" rx="14" fill="#ecfdf5" stroke="#34d399" stroke-width="2"/>
+    <text class="t lab" x="774" y="344">⑤ 人走开</text>
+    <text class="t small" x="774" y="372">读数回 0（约 5 秒）</text>
+    <text class="t small" x="774" y="404">clear() 全灭</text>
+  </g>
+
+  <line class="ar" x1="194" y1="369" x2="208" y2="369"/>
+  <line class="ar" x1="376" y1="369" x2="390" y2="369"/>
+  <line class="ar" x1="558" y1="369" x2="572" y2="369"/>
+  <line class="ar" x1="740" y1="369" x2="754" y2="369"/>
+
+  <text class="t small" x="40" y="470">小提示：红外模块刚插上电要静等十几秒“预热”；检测到动作后会保持 1 约 5 秒，再回到 0。</text>
+</svg>

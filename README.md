@@ -300,12 +300,12 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | --- | --- |
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
-| `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（只讲 Zero，含三课与按键连线答疑） |
+| `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（只讲 Zero，含四课与按键连线答疑） |
 | `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件） |
 | `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
 | `kids-science/*.svg` | 科普文配套插图；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
-| `code/board/` | 两块的板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
+| `code/board/` | 各板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py` / `ir_rgb_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
 | `code/host/` | 串口、部署、分块上传等主机工具；One S 部署用 `deploy_ones.py`（自动备份原 main.py） |
 | `code/host/` | 串口、部署、分块上传等主机工具 |
 | `code/firmware/` | One S 厂方可读固件副本 |
