@@ -59,7 +59,7 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
 
 从照片可以直接读到：
 
-- 主板丝印：`HT-CT_AlphaPi_Mini V1.0 20240704`。
+- 主板丝印：`HT-CT_AlphaPi_Mini_V1.0.010.240704`。
 - 大脑位置标有 `ESP32-C3`。
 - 左右各一个**黄色减速箱 + 黑色轮胎**，构成两轮差速小车。
 - 板前方伸出两个黑色探头，板面印有"循迹传感器"，用于检测地面黑线。
@@ -69,6 +69,17 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
 - 板边有多组 LEGO 兼容孔位，可以拼装传感器支架、结构件。
 - 丝印有"左前 / 右前 / 左后 / 右后"等方向提示（供组装与接线参考）。
 - 板上有蜂鸣器/声音器件、LED 指示与若干接口座（具体型号待确认）。
+
+补充照片：`images/11-alphapi-mini-bottom-v1.0.010.jpg`、`images/12-alphapi-mini-bottom-closeup.jpg`、
+`images/13-alphapi-mini-bottom-wide.jpg`。这组照片把底面结构拍得更清楚：
+
+- 完整版本号确认是 `HT-CT_AlphaPi_Mini_V1.0.010.240704`（比之前读到的更长）。
+- 两路循迹探头分别编号为 **①** 和 **②**，丝印"循迹传感器"用箭头分别指向它们。
+- 两路探头旁各有 **STATUS1 / STATUS2** 状态指示灯与调节元件。
+- 板边有 **4 颗橙色 LED** 指示条，丝印附近写有"氛围灯1 / 氛围灯2"。
+- 电池盒是 **2 节 AA（1.5V）**，带弹簧与极性标识；另有电池接线座。
+- A/B 两个轻触按键在另一面（最初照片已拍到），白色三角件是 LEGO 兼容结构件，不是按键。
+- 板中部有一个金属圆柱状器件，用途未确认（可能是按钮或传感器），不要随意短接。
 
 ---
 

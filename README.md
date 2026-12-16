@@ -32,7 +32,7 @@
 | 形态 | 两轮差速循迹小车，黄色减速箱 + 轮胎 |
 | 主控 | ESP32-C3 QFN32 rev0.4，4MB Flash，160MHz |
 | 串口 | `/dev/cu.usbmodemAlphaPi_MINI2` |
-| 已确认 | USB 厂商 HETAO / 产品 AlphaPi_MINI；板面丝印 `HT-CT_AlphaPi_Mini V1.0 20240704`；A/B 按键、循迹探头、USB、电池盒、LEGO 孔位 |
+| 已确认 | USB 厂商 HETAO / 产品 AlphaPi_MINI；板面丝印 `HT-CT_AlphaPi_Mini_V1.0.010.240704`；A/B 按键、循迹探头、USB、电池盒、LEGO 孔位 |
 | 未确认 | GPIO 映射、电机驱动、循迹电平、厂方 API、完整 Flash 备份、REPL 恢复方式 |
 | 探索记录 | [`EXPLORATION_ALPHA_PI_MINI.md`](EXPLORATION_ALPHA_PI_MINI.md) |
 | 入门科普文 | [`kids-science/mini-for-beginners.md`](kids-science/mini-for-beginners.md) |
