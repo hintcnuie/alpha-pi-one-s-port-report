@@ -65,7 +65,7 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
 - 板前方伸出两个黑色探头，板面印有"循迹传感器"，用于检测地面黑线。
 - 有 **A / B 两个轻触按键**。
 - 有 **USB 接口** 和 **电源开关**。
-- 有 2 节 **1.5V AA 电池**的电池盒（电池节数从电池仓与丝印推断，实际供电电压待确认）。
+- 电池盒丝印为 **1×1.5V AA（1 节）**；用户实测实际装的是**一节 14500 锂电池**（外形同 AA，标称 3.7V，可充电）。见第 10 节。
 - 板边有多组 LEGO 兼容孔位，可以拼装传感器支架、结构件。
 - 丝印有"左前 / 右前 / 左后 / 右后"等方向提示（供组装与接线参考）。
 - 板上有蜂鸣器/声音器件、LED 指示与若干接口座（具体型号待确认）。
@@ -77,7 +77,7 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi_MINI2 chip-id
 - 两路循迹探头分别编号为 **①** 和 **②**，丝印"循迹传感器"用箭头分别指向它们。
 - 两路探头旁各有 **STATUS1 / STATUS2** 状态指示灯与调节元件。
 - 板边有 **4 颗橙色 LED** 指示条，丝印附近写有"氛围灯1 / 氛围灯2"。
-- 电池盒是 **2 节 AA（1.5V）**，带弹簧与极性标识；另有电池接线座。
+- 电池盒丝印 **1×1.5V AA（1 节）**，带弹簧与极性标识；另有电池接线座。用户实测用的是一节 14500 锂电（3.7V）。
 - A/B 两个轻触按键在另一面（最初照片已拍到），白色三角件是 LEGO 兼容结构件，不是按键。
 - 板中部有一个金属圆柱状器件，用途未确认（可能是按钮或传感器），不要随意短接。
 
@@ -368,7 +368,7 @@ the port is busy or doesn't exist. [Errno 2] No such file or directory
 
 ### 9.3 下一步（需要用户配合的一次性动作）
 
-装上前确认过的 **2×AA 电池**后重新插入 USB。预期：
+装上电池（用户实际用的是一节 14500 锂电）后重新插入 USB。预期：
 
 - USB 树重新出现 `AlphaPi_MINI`（VID 12110 / PID 263）；
 - 再按第 4 节流程做只读备份 → 460800 REPL → `probe_mini_safe.py` → GPIO 实测。
@@ -380,3 +380,68 @@ the port is busy or doesn't exist. [Errno 2] No such file or directory
 - 修正了底面近照的相对路径（`../images/11-...jpg`）；
 - 在"第 1 课"强调**装电池是所有玩法的前提**：没有电池时电脑连串口都看不到，
   自然谈不上上传程序或让轮子转动。
+
+---
+
+## 10. 第四轮：装电池后恢复枚举，但 Flash 读取卡在数据流（2026-12-16 09:58 后）
+
+### 10.1 供电假设完全证实
+
+用户装上一节 **14500 锂电池**后，板上的灯亮了。立即复查：
+
+```text
+/dev/cu.usbmodemAlphaPi_MINI2        <- 串口节点重新出现
+AlphaPi_MINI@14320000                 <- USB 设备重新枚举
+idVendor 12110 / idProduct 263        <- 与之前完全一致
+UsbPowerSinkAllocation = 500          <- 500mA
+```
+
+**结论**：第 9 节的供电归因正确。Mini 必须由电池供电才会枚举 USB；
+没有电池时，USB 设备在操作系统里完全不存在。这个坑已闭环。
+
+> 电池规格更正：电池盒丝印是 `1×1.5V AA`（**1 节**），但用户实际用的是
+> **一节 14500 锂电**（外形同 AA，标称 3.7V，充满约 4.2V，可充电）。
+> 之前文档写的"2 节 AA"是从电池仓外形推断，现据用户实测更正。
+> 14500 电压高于普通 AA，可能为后面的串口噪声埋下伏笔（未证实）。
+
+### 10.2 恢复后第一次连接：芯片身份读到了
+
+装电池后第一条 esptool 命令成功（先连接、后读，未中途复位）：
+
+```text
+Chip type:  ESP32-C3 (QFN32) (revision v0.4)
+Features:   Wi-Fi, BT 5 (LE), Single Core, 160MHz, Embedded Flash 4MB (XMC)
+Crystal:    40MHz
+MAC:        34:cd:b0:43:dd:f0
+Uploading stub flasher... Running stub flasher... Staying in bootloader.
+ERROR: Serial data stream stopped: Possible serial noise or corruption.
+```
+
+也就是说：**连接、识别、上传 stub 都成功，卡在真正传输 Flash 数据的阶段**。
+
+### 10.3 卡点的新定位：不是连接，是数据流
+
+- 11 次以上的分块/参数测试（57600、115200、921600；stub / --no-stub；
+  0x1000 / 0x4000 / 0x8000 小块）均未拿到完整数据：
+  - stub 模式大数据量 -> `Serial data stream stopped / No more data to read`；
+  - `--no-stub` -> 连接阶段就 `No serial data received`。
+- 多次复位/读取之后，芯片进入**假死**：USB 串口节点仍在、设备仍在 USB 树，
+ 但 esptool 的 SYNC 不再得到回应（`Failed to connect: No serial data received`）。
+  这与 Zero / One S 记录的协处理器/串口假死同类，需要物理断电才能恢复。
+- MicroPython REPL 在 460800 / 115200 / 921600 / 230400 四个波特率下
+  均无启动输出、无法打开 raw REPL，因此**暂时无法用 `esp.flash_read()` 兜底备份**。
+
+**归因优先级**：
+1. 14500 锂电电压偏高导致 USB 串口数据流噪声（用户改用普通 1.5V AA 可能更稳）——待验证；
+2. XMC 内封 Flash 与该 esptool 版本/时序的兼容问题（之前在 Zero/One S 未见）；
+3. 板上协处理器/应用占用 UART 造成假死。
+
+### 10.4 仍未交付 / 下一步
+
+仍未交付：4MB 完整备份、实测 GPIO、可上板运行的巡线程序、REPL 探针结果。
+
+下一步（需用户做一次物理断电）：
+1. 拔掉 USB，取出电池，等 5 秒，重新装回并插 USB；
+2. **第一条命令直接做 4MB 备份**（连接+读在同一条命令内，不先跑 chip-id 造成复位）；
+3. 若仍 `stream stopped`，请用户改用一节普通 1.5V AA 电池再试，验证电压假设；
+4. 备份成功后再考虑写 `main.py`，并全程保持低占空比、架空电机的安全原则。
