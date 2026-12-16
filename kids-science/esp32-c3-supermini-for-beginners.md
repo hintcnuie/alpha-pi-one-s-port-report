@@ -333,8 +333,10 @@ mpremote connect /dev/cu.usbmodem1101 repl
 | `UART(1, tx=21, rx=20)` | 可初始化并 `write()`；**`UART(0)` 不行**，见 3.2 节 |
 | 硬复位 `machine.reset()` | 打印 `ESP-ROM:esp32c3-api1-20210207` + `load:0x...` + `entry 0x403cc710` |
 
-> 只有两处没法自动验证：① `sta.connect()` 和 `ntptime.settime()` 需要你家 Wi-Fi 密码、
-> 真连上网才能测；② 5.4 节"按住 BOOT 点 RST"要动手按键。
+> 只剩一处要你动手：5.4 节"按住 BOOT 点 RST"要亲手按键。
+> `sta.connect()` 和 `ntptime.settime()` 已经配好一键脚本 `tools/wifi_setup.py`，
+> 你在电脑上输入 Wi-Fi 名称和密码，它就直接让板子联网并顺便对时（密码不保存）；
+> 串口这条流程已用故意输错的密码验证过，真密码由你自己输。
 > 其余命令都在这块板上跑过了。完整实测记录见
 > [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 4.9 节。
 
@@ -425,6 +427,18 @@ print("连上啦！我的地址是", sta.ifconfig())
 
 `ifconfig()` 会给出四个东西：IP 地址、子网掩码、网关、DNS——
 **IP 地址就是板子在互联网上的门牌号**。
+
+不想在 REPL 里一行行敲？项目里有个"一键联网"小工具，在电脑终端跑：
+
+```
+python3 tools/wifi_setup.py
+```
+
+它会问你 Wi-Fi 名字和密码（输密码时屏幕上什么都不显示），
+然后通过 USB 线把命令送进板子，替你完成 `connect()`，成功后还会
+`ntptime.settime()` 对一次表，最后打印板子拿到的 IP。
+**密码只在这一个程序的脑子里待一小会儿，不写文件、不存起来**，程序一关就没了。
+（板子自己的芯片会记住最后一次连上的 Wi-Fi，那是硬件的小本本，跟电脑无关。）
 
 连上之后可以做的小项目：
 
@@ -563,7 +577,9 @@ ESP32-C3 芯片要 **约 3.0～3.6V** 才能正常工作。
 - 命令均为 MicroPython / esptool / mpremote 官方标准用法；**2026-12-17 已在本板逐条实测**
   （环境：esptool 5.7.0 / mpremote 1.29.0 / MicroPython v1.24.1 ESP32_GENERIC_C3），
   清单见 4.6 节，详细记录见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 4.9 节。
-  仅 `sta.connect()` / `ntptime.settime()`（需 Wi-Fi 密码）与 5.4 手动按键进下载模式未自动验证。
+  `sta.connect()` / `ntptime.settime()` 由 [`../tools/wifi_setup.py`](../tools/wifi_setup.py)
+  一键完成（密码现输现用、不落盘，串口流程已用错误密码验证）；
+  5.4 手动按键进下载模式仍需动手。
 - 出厂 Arduino 固件的完整备份已存在 `../firmware_bin/supermini_arduino_factory_4MB.bin`
   （SHA-256 `9a4b8a00…8daa`）；**板子当前跑的是 MicroPython v1.24.1**，
   要还原出厂状态用 5.3 节末尾那条 `write-flash` 命令即可。

@@ -582,3 +582,37 @@ entry 0x403cc710
 板子现跑 **MicroPython v1.24.1 (ESP32_GENERIC_C3)**，与科普文教学一致。
 原厂 Arduino 固件完整备份在 `firmware_bin/supermini_arduino_factory_4MB.bin`，
 还原命令已写在课文 5.3 节末尾。
+
+### 4.9.8 一键联网脚本 `tools/wifi_setup.py`（2026-12-17）
+
+原先设想的"本地 RSA 加密 → 密文贴给助手 → 助手解密"两步方案已废弃：
+用户明确要求**直接**、不需要保存密码。现改为单个脚本：
+
+```
+python3 tools/wifi_setup.py                 # 自动探测串口
+python3 tools/wifi_setup.py --port /dev/cu.usbmodem143201
+```
+
+流程：`input()` 问 Wi-Fi 名称（回车默认 `CocoLink`）→ `getpass.getpass()` 问密码
+（不回显）→ pyserial 打开 115200 → `\x03\x03` 中断当前程序 → `\x01` 进 raw REPL
+→ 把一段 MicroPython 代码（SSID/密码以 UTF-8 字符串字面量嵌入，兼容中文）
+加 `\x04` 直接写串口执行 → 读回 `OK...\x04\x04>` → `\x02` 退回友好 REPL。
+注意不能用 `'\xNN'` 逐字节拼：实测 MicroPython 会把 `\xNN` 当 Unicode 码点再编码成
+UTF-8，中文会二次编码成乱码；改为原样传 UTF-8 字符、只转义引号/反斜杠/控制字符。
+
+板子上跑的代码：`sta.active(True)` → `connect()` → 最多 60×250ms 等
+`isconnected()` → 打印 `WIFI_CONNECTED` / `WIFI_IP` / `WIFI_RSSI`，
+成功后 `ntptime.settime()` 对时；失败打印 `sta.status('reasons')` 与 `status()`。
+
+密码不落盘的三条保证：① 只存在进程内存，脚本 `finally` 里 `del pw, code`；
+② 不写文件、不生成密文、不进 git、不进命令历史；③ 不作为命令行参数传给
+别的程序（直接写串口，进程列表里也看不到）。板子输出经 `scrub()` 二次脱敏，
+防止异常回显把密码带出来。ESP32 芯片自身把成功过的凭据存进 NVS 是硬件行为，
+与本脚本无关。**旧的 `wifi_seal.py`、`.workbuddy/wifi_unseal.py` 与私钥已删除。**
+
+实测（2026-12-17 02:2x，用故意输错的假密码跑完整流程，不接触真密码）：
+自动识别到唯一串口 `/dev/cu.usbmodem143201`，交互、raw REPL 进入/退出、
+代码下发、结果解析全部正常，板子返回 `WIFI_CONNECTED False` / `WIFI_STATUS 1001`
+（密码错导致的连接失败，符合预期），终端未出现假密码的明文或转义串。
+真密码需在用户侧运行脚本时输入，`sta.connect()` 成功与 `ntptime.settime()`
+的联网结果待用户确认。
