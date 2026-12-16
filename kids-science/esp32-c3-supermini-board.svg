@@ -76,20 +76,20 @@
     <circle cx="650" cy="170" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="176">5</text>
     <text class="t fn" x="700" y="166">GPIO5 · SPI MISO</text><text class="t fn2" x="700" y="184">ADC2，不太可靠</text>
     <circle cx="650" cy="235" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="241">6</text>
-    <text class="t fn" x="700" y="231">GPIO6 · SPI MOSI</text><text class="t fn2" x="700" y="249">JTAG TCK / strapping</text>
+    <text class="t fn" x="700" y="231">GPIO6 · SPI MOSI</text><text class="t fn2" x="700" y="249">JTAG TCK，非 strapping</text>
     <circle cx="650" cy="300" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="306">7</text>
-    <text class="t fn" x="700" y="296">GPIO7 · SPI SS</text><text class="t fn2" x="700" y="314">JTAG TDO / strapping</text>
+    <text class="t fn" x="700" y="296">GPIO7 · SPI SS</text><text class="t fn2" x="700" y="314">JTAG TDO，非 strapping</text>
     <circle cx="650" cy="365" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="371">8</text>
-    <text class="t fn" x="700" y="361">GPIO8 · I2C SDA</text><text class="t fn2" x="700" y="379">板载蓝灯，低电平亮</text>
+    <text class="t fn" x="700" y="361">GPIO8 · I2C SDA</text><text class="t fn2" x="700" y="379">蓝灯低电平亮 · strapping</text>
     <circle cx="650" cy="430" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="436">9</text>
-    <text class="t fn" x="700" y="426">GPIO9 · I2C SCL</text><text class="t fn2" x="700" y="444">BOOT 键，拉低进下载</text>
+    <text class="t fn" x="700" y="426">GPIO9 · I2C SCL</text><text class="t fn2" x="700" y="444">BOOT 键 · strapping</text>
     <circle cx="650" cy="495" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="501">10</text>
     <text class="t fn" x="700" y="491">GPIO10</text><text class="t fn2" x="700" y="509">普通 IO / PWM</text>
     <circle cx="650" cy="560" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="566">20</text>
-    <text class="t fn" x="700" y="556">GPIO20 · UART0 RX</text><text class="t fn2" x="700" y="574">串口接收</text>
+    <text class="t fn" x="700" y="556">GPIO20 · UART0 RX</text><text class="t fn2" x="700" y="574">串口接收 · 编程用 UART(1)</text>
     <circle cx="650" cy="625" r="9" fill="#d1a75b"/><text class="t pin" x="674" y="631">21</text>
-    <text class="t fn" x="700" y="621">GPIO21 · UART0 TX</text><text class="t fn2" x="700" y="639">上电会打印启动日志</text>
+    <text class="t fn" x="700" y="621">GPIO21 · UART0 TX</text><text class="t fn2" x="700" y="639">上电打印 ROM 日志</text>
   </g>
 
-  <text class="t note" x="40" y="712">GPIO18/19 被原生 USB 的 D-/D+ 占用，GPIO11–17 接封装内 Flash，所以 22 个 GPIO 只引出 13 个。</text>
+  <text class="t note" x="40" y="712">GPIO18/19 被原生 USB 的 D-/D+ 占用，GPIO11–17 接封装内 Flash，所以 22 个 GPIO 只引出 13 个；strapping 脚只有 2/8/9。</text>
 </svg>

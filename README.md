@@ -389,8 +389,8 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | 路径 | 内容 |
 | --- | --- |
 | `REPORT.md` | One S 的移植探查报告（英文），含按键诊断证据 |
-| `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示 |
-| `kids-science/esp32-c3-supermini-for-beginners.md` | 面向小学生的**基础板科普**：ESP32 发展简史、引脚定义、常用命令、刷固件、联网、供电与 Alpha Pi 来源 |
+| `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示，以及 4.9 节 ESP32-C3 Super Mini 上板实测 |
+| `kids-science/esp32-c3-supermini-for-beginners.md` | 面向小学生的**基础板科普**：ESP32 发展简史、引脚定义、常用命令、刷固件、联网、供电与 Alpha Pi 来源；4.6 节列有本板逐条实测清单 |
 | `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（含四课与按键连线答疑；开篇第零节先讲基础板与来龙去脉） |
 | `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件；开篇第零节先讲基础板与 ESP32-S2 的分支） |
 | `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
@@ -400,7 +400,7 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `code/host/` | 串口、部署、分块上传等主机工具；One S 部署用 `deploy_ones.py`（自动备份原 main.py） |
 | `code/firmware/` | One S 厂方可读固件副本 |
 | `code/firmware_bin/` | Zero 厂方 `.mpy`（`controlBoard/basic/actuator/sensor`）+ 探索中后期镜像 `alphapi_c3_running_backup.bin`、`alphapi_c3_safe.bin` |
-| `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`） |
+| `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`）；另有 `supermini_arduino_factory_4MB.bin`（Super Mini 出厂 Arduino 固件完整备份，用于还原） |
 | `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
 | `audio/` | Zero 的音频素材与中间文件：A/B/C 字母音、`welcome.dat`（"你好呀，欢迎欢迎"）及其 wav/u8 中间文件 |
 | `tools/make_voice.py` | 把一句话做成板载声音卡片（TTS 合成 → 22050Hz/8bit → 46 字节头 → 可选上传） |

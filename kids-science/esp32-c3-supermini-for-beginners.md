@@ -173,8 +173,15 @@ ESP32-C3 有个 **GPIO 矩阵**，像插线板一样，能把几乎任何外设�
 | 脉冲调光 | PWM / LEDC | 调亮度、舵机、蜂鸣器 | 全部 13 个脚 |
 | 串行总线 | UART | 跟别的模块说话 | **20 = RX、21 = TX**（UART0） |
 | 两线总线 | I2C | 接传感器、小屏幕 | 8 = SDA、9 = SCL |
-| 四线总线 | SPI | 接彩屏、SD 卡 | 4 = SCK、5 = MISO、6 = MOSI、7 = SS |
+| 四线总线 | SPI | 接彩屏、SD 卡 | 4 = SCK、5 = MISO、6 = MOSI、7 = SS（常见分配示例） |
 | 灯带专用 | RMT | 精确时序，驱动 WS2812 彩灯 | 任意 |
+
+> **实测补充（UART 那个"0"要说清楚）**：芯片硬件上，**UART0 固定是 20=RX、21=TX**，
+> 上电的 ROM 日志也从这儿出去（见第八节）。但在 MicroPython 里，
+> `UART(0)` 已经被 REPL / 系统日志占用了，直接写会报
+> `OSError(-259, 'ESP_ERR_INVALID_STATE')`。想自己发串口数据，请改用
+> **`UART(1, 115200, tx=21, rx=20)`**（实测可正常初始化并 `write()`）。
+> 有 GPIO 矩阵，UART1 也能换到别的脚，比如默认的 `tx=10, rx=9`。
 
 > 本项目里那块 **Alpha Pi RGB 彩灯板**用的就是这类灯带；
 > 接在 Zero 上时走的是 `GPIO4`（P2 口），见 [`zero-for-beginners.md`](zero-for-beginners.md) 第八节。
@@ -190,12 +197,12 @@ ESP32-C3 有个 **GPIO 矩阵**，像插线板一样，能把几乎任何外设�
 | `2` | ADC1_CH2 | strapping，复位时别拉低 |
 | `4` | ADC1_CH4、SPI SCK | 模拟输入可靠 |
 | `5` | SPI MISO、ADC2 | ADC2 不太可靠，且与 Wi-Fi 冲突 |
-| `6` `7` | SPI MOSI / SS、JTAG | strapping，注意上电电平 |
+| `6` `7` | SPI 常用脚、JTAG MTCK/MTDO | 默认是 JTAG 信号脚，**不是 strapping**，当普通 GPIO 没问题 |
 | `8` | I2C SDA、**板载蓝灯** | 蓝灯**低电平点亮**；strapping |
 | `9` | I2C SCL、**BOOT 键** | 按住再复位 = 下载模式 |
 | `10` | 普通 GPIO / PWM | 自由 |
-| `20` | UART0 **RX** | 串口接收 |
-| `21` | UART0 **TX** | 上电瞬间会打印启动日志 |
+| `20` | UART0 **RX** | 串口接收；MicroPython 里 UART0 已被 REPL 占用 |
+| `21` | UART0 **TX** | 上电瞬间会打印启动日志（实测 `ESP-ROM:esp32c3-api1-20210207`、`load:0x...`、`entry 0x403cc710`）；编程请用 `UART(1)` |
 
 ### 3.4 为什么只有 13 只"手"
 
@@ -217,9 +224,10 @@ ESP32-C3 有个 **GPIO 矩阵**，像插线板一样，能把几乎任何外设�
 
 ## 四、常规操作与第一批命令
 
-> 这一节的命令是**标准通用写法**（MicroPython / esptool 官方用法）。
-> 写这篇文章时这块 Super Mini 没有接电脑，所以没有逐条在本板实测过；
-> 但同一套 `esptool`、`mpremote` 命令在本仓库的 Alpha Pi 探索里反复用过，
+> 这一节的命令是**标准通用写法**（MicroPython / esptool 官方用法），并且
+> **2026-12-17 已在这块 Super Mini 上逐条实测通过**（实测清单见 4.6 节）。
+> 当时的环境：`esptool 5.7.0`、`mpremote 1.29.0`、刷入 `MicroPython v1.24.1 (ESP32_GENERIC_C3)`。
+> 同一套命令在本仓库的 Alpha Pi 探索里也反复用过，
 > 见 [`../EXPLORATION_ALPHA_PI_MINI.md`](../EXPLORATION_ALPHA_PI_MINI.md)。
 
 ### 4.1 先找到"门牌号"：端口
@@ -232,8 +240,13 @@ ls /dev/ttyACM*             # Linux
 # Windows：设备管理器里看 COM 口
 ```
 
-会看到类似 `/dev/cu.usbmodem1101` 的东西，这就是电脑给板子开的"窗口"。
+会看到类似 `/dev/cu.usbmodem143201` 的东西，这就是电脑给板子开的"窗口"。
 以后所有命令里的 `--port` 都填它。
+
+> **实测提示**：这串数字每次拔插、换 USB 口都可能变（我们这次实测时是
+> `/dev/cu.usbmodem143201`，而 Alpha Pi Zero 是 `/dev/cu.usbmodemAlphaPi2`）。
+> 所以别抄书上的端口名，**每次先跑一遍 `ls` 看当下的真实门牌号**。
+> 这也正好是第 5.2 节"一次只接一块板"的原因——插几块就分不清了。
 
 > 为什么 macOS / Linux **不用装驱动**？因为原生 USB Serial/JTAG 是标准 USB 设备，
 > 系统自带驱动；Windows 10 以上也会自动装。这又是"翻译器做进芯片"的好处。
@@ -258,8 +271,8 @@ mpremote connect /dev/cu.usbmodem1101 repl
 >>> print("你好，小板子！")       # 让它说话
 >>> import machine
 >>> machine.freq()              # 看主频（160000000）
->>> import esp; esp.flash_size()# 看仓库多大（字节）
->>> import os; os.listdir()     # 看板上有哪些文件
+>>> import esp; esp.flash_size()  # 看仓库多大（实测 4194304 字节 = 4MB）
+>>> import os; os.listdir()     # 看板上有哪些文件（刚刷好时是 ['boot.py']）
 
 >>> from machine import Pin
 >>> led = Pin(8, Pin.OUT)       # 板载蓝灯在 GPIO8
@@ -271,6 +284,9 @@ mpremote connect /dev/cu.usbmodem1101 repl
 ...     led.value(0); time.sleep(0.5)
 ...     led.value(1); time.sleep(0.5)
 ```
+
+`while True` 会一直转下去，REPL 就"占住了"。想停下来按 **Ctrl-C**，
+看到 `>>>` 回来就能继续敲别的命令；按 **Ctrl-D** 是软复位（会打印 `MPY: soft reboot`）。
 
 ### 4.4 常用工具速查
 
@@ -294,6 +310,34 @@ mpremote connect /dev/cu.usbmodem1101 repl
   芯片复位时还会专门看几根 strapping 脚决定怎么开机。
 - **固件**：出厂就写进芯片的"底层本事"，相当于板子的本能；我们写的 `main.py` 是"清单"。
 
+### 4.6 本板实测：这些命令都跑通了
+
+2026-12-17 把这块 Super Mini 插上电脑，把本文的命令一条条真的敲了一遍。
+下面这些**都是跑出来的结果**，不是猜的：
+
+| 命令 / 操作 | 实测结果 |
+| --- | --- |
+| `ls /dev/cu.usbmodem*` | `/dev/cu.usbmodem143201`，免驱动直连 |
+| `mpremote connect PORT repl` | 出现 `>>>`，敲 `print(1+1)` 得 `2` |
+| `screen PORT 115200` | 也能进 REPL（`print(6*7)` → `42`）；退出按 Ctrl-A 再按 K |
+| Ctrl-D / Ctrl-C | 软复位打印 `MPY: soft reboot`；Ctrl-C 能打断 `while True` 闪灯 |
+| `machine.freq()` / `esp.flash_size()` | `160000000` / `4194304`（正好 4MB） |
+| `os.listdir()` | 刚刷好是 `['boot.py']` |
+| `Pin(8, Pin.OUT)` 点灯 | `value(0)` 亮、`value(1)` 灭，回读一致；闪 3 轮正常 |
+| `mpremote ls / cp / rm` | 列文件、传 `:sm_main.py`、删除都成功 |
+| `esptool chip-id / flash-id` | 认出 ESP32-C3、4MB、MAC，见 5.3 节 |
+| `esptool read-flash / erase-flash / write-flash` | 备份、擦除、刷 MicroPython 全通过，见 5.3 节 |
+| `network.WLAN(STA_IF)` | `scan()` 扫到 2 个 2.4G 网络、`ifconfig()` 全 0（未连时） |
+| `network.WLAN(AP_IF)` | `config(ssid="C3-小课堂", password=...)` 成功 |
+| `ADC(Pin(0~4))` / `PWM(10)` / `SoftI2C` / `SoftSPI` | 都能创建，ADC1 五个脚读得出数 |
+| `UART(1, tx=21, rx=20)` | 可初始化并 `write()`；**`UART(0)` 不行**，见 3.2 节 |
+| 硬复位 `machine.reset()` | 打印 `ESP-ROM:esp32c3-api1-20210207` + `load:0x...` + `entry 0x403cc710` |
+
+> 只有两处没法自动验证：① `sta.connect()` 和 `ntptime.settime()` 需要你家 Wi-Fi 密码、
+> 真连上网才能测；② 5.4 节"按住 BOOT 点 RST"要动手按键。
+> 其余命令都在这块板上跑过了。完整实测记录见
+> [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 4.9 节。
+
 ---
 
 ## 五、刷固件：给板子换一套本事
@@ -313,14 +357,14 @@ mpremote connect /dev/cu.usbmodem1101 repl
 ### 5.3 最基本的一组命令
 
 ```bash
-PORT=/dev/cu.usbmodem1101
+PORT=/dev/cu.usbmodem143201   # 换成 4.1 节查到的真实端口！
 
 # ① 认芯片：应看到 ESP32-C3 / 4MB flash / MAC 地址
 python -m esptool --port $PORT chip-id
 python -m esptool --port $PORT flash-id
 
 # ② 备份整片 4MB（重要！）
-python -m esptool --port $PORT read-flash 0 0x400000 backup_4mb.bin
+python -m esptool --port $PORT --baud 460800 read-flash 0 0x400000 backup_4mb.bin
 
 # ③ 擦干净
 python -m esptool --port $PORT erase-flash
@@ -331,6 +375,22 @@ python -m esptool --chip esp32c3 --port $PORT --baud 460800 \
 ```
 
 写完后按 **RST**，再用 `mpremote ... repl` 进去，看到 `>>>` 就换脑成功。
+
+> **这组命令的实测结果（2026-12-17，esptool 5.7.0）**：
+> `chip-id` 认出 `ESP32-C3 (QFN32) rev v0.4`、`4MB Embedded Flash (XMC)`、
+> `40MHz` 晶振、`USB mode: USB-Serial/JTAG`、MAC `e8:3d:c1:8e:4f:f0`；
+> `flash-id` 报 `Manufacturer: 46 / Device: 4016 / 4MB`；
+> `read-flash` 27.6 秒读满 4MB；`erase-flash` 0.7 秒；
+> `write-flash -z` 6.1 秒写完 1779264 字节并 `Hash of data verified`。
+>
+> ⚠️ `chip-id` 会打印一行
+> `WARNING: ESP32-C3 has no chip ID. Reading MAC address instead.`——
+> **这不是出错**。C3 没有独立的芯片 ID，esptool 改读 MAC 地址，
+> 所以第 8 节让你抄的正是这串 MAC。
+>
+> 板子出厂跑的是 Arduino/ESP-IDF 测试程序（串口一直打印 `ready to test...`）。
+> 我们已把原厂 4MB 完整备份存为 `../firmware_bin/supermini_arduino_factory_4MB.bin`，
+> 想还原只要 `python -m esptool --port $PORT write-flash -z 0x0 ../firmware_bin/supermini_arduino_factory_4MB.bin`。
 
 ### 5.4 卡住了怎么办
 
@@ -382,6 +442,13 @@ ap.config(ssid="C3-小课堂", password="12345678")
 
 > **两个小提醒**：C3 只支持 **2.4 GHz** Wi-Fi，5 GHz 的路由器记得开双频合一或单独开 2.4G；
 > ADC2（GPIO5）在 Wi-Fi 工作时读不准，模拟输入请用 GPIO0～4。
+>
+> **实测对上了**：`sta.scan()` 扫到的网络都在频道 9、11（都是 2.4 GHz）；
+> `isconnected()` 为 False 时 `ifconfig()` 是全 0；
+> AP 模式里中文名字 `C3-小课堂` 也能用。
+> 另外 C3 上的 ADC2 有点"阴险"：Wi-Fi 开着时 `ADC(Pin(5)).read()` **照样能返回一个数**
+> （我们实测拿到 3017），不会像老款 ESP32 那样直接报错，但那个数**不可信**——
+> 这正是"读不准"的意思，所以还是乖乖用 GPIO0～4。
 
 这正是一颗十几块钱的芯片最让人惊讶的地方：
 **它有 CPU、有内存、有仓库、有 Wi-Fi 和蓝牙、有 13 只手，还能自己跑 Python。**
@@ -493,9 +560,14 @@ ESP32-C3 芯片要 **约 3.0～3.6V** 才能正常工作。
   13 个 GPIO（0～10、20、21）、GPIO8 蓝灯低电平点亮、GPIO9=BOOT、
   strapping 脚为 2/8/9、GPIO18/19 为 USB D-/D+、11～17 接封装内 Flash、
   全部 3.3V 不耐 5V、ME6211 类 LDO、深睡约 43 μA。
-- 命令均为 MicroPython / esptool / mpremote 官方标准用法；**本板在写作时未接电脑，
-  未逐条实测**，但同一套 esptool 流程在本仓库 Mini 探索中反复验证过。
-  给小朋友上手前，建议先用 `chip-id` 与 `read-flash` 备份建立安全边界。
+- 命令均为 MicroPython / esptool / mpremote 官方标准用法；**2026-12-17 已在本板逐条实测**
+  （环境：esptool 5.7.0 / mpremote 1.29.0 / MicroPython v1.24.1 ESP32_GENERIC_C3），
+  清单见 4.6 节，详细记录见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 4.9 节。
+  仅 `sta.connect()` / `ntptime.settime()`（需 Wi-Fi 密码）与 5.4 手动按键进下载模式未自动验证。
+- 出厂 Arduino 固件的完整备份已存在 `../firmware_bin/supermini_arduino_factory_4MB.bin`
+  （SHA-256 `9a4b8a00…8daa`）；**板子当前跑的是 MicroPython v1.24.1**，
+  要还原出厂状态用 5.3 节末尾那条 `write-flash` 命令即可。
+  给小朋友上手前，仍建议先跑一次 `chip-id` 与 `read-flash` 建立安全边界。
 - 供电部分引用了本仓库 Mini 探索的实测教训：单节 1.5V AA 电压不足、
   14500 锂电（3.7～4.2V）才够；Alpha Pi 的协处理器与板载设备见
   [`../README.md`](../README.md) 与 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md)。

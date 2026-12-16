@@ -477,6 +477,108 @@ Ivan Grokhotkov 移植 Arduino 后 2016 被乐鑫聘为软件平台负责人）
   个头小本事多），并把引言改为"主线只讲…开头先认识基础板"。
   One S 篇特别点明 S2 是 2019 年带屏幕/USB OTG 的分支，与 C3 分工不同。
 
-> 说明：本板写作时**未接电脑**（`ls /dev/cu.usbmodem*` 为空），
-> 新科普文中的 esptool / mpremote / MicroPython 命令均为官方标准用法、
-> 未在本板逐条实测；同一套 esptool 流程在 Mini 探索中已反复验证。
+> 说明：本板写作时未接电脑，命令按官方标准用法写入。
+> **2026-12-17 已全部补测**，见下面 4.9 节；科普文 4.6 节有验证清单。
+
+---
+
+## 4.9 ESP32-C3 Super Mini 上板逐条实测（2026-12-17 凌晨）
+
+用户把 Super Mini 插入电脑，要求验证 `kids-science/esp32-c3-supermini-for-beginners.md`
+里所有操作与命令。端口 `/dev/cu.usbmodem143201`（原生 USB Serial/JTAG，免驱动）。
+环境：esptool 5.7.0（alphapi conda env）、新装 mpremote 1.29.0、
+从 micropython.org 下载的 `ESP32_GENERIC_C3-20241129-v1.24.1.bin`（1779264 字节）。
+
+### 4.9.1 出厂状态与备份
+
+- 出厂跑的是 **Arduino / ESP-IDF 测试程序**，串口循环打印 `ready to test...`；
+  `strings` 在整片 Flash 里可见 `arduino-lib-builder`、`ARDUINO_HW_CDC_EVENTS`、
+  `/IDF/components/...` 等路径。故 REPL 类命令必须先刷 MicroPython 才能验证。
+- 按课文"三条纪律"先做完整备份：
+  `esptool --port $PORT --baud 460800 read-flash 0 0x400000 ...` → 27.6 秒读满 4MB。
+  落盘 `firmware_bin/supermini_arduino_factory_4MB.bin`，
+  SHA-256 `9a4b8a001b605d24bac52dfb157656d1f16ef8a06726842cd546046466378daa`。
+
+### 4.9.2 esptool / 刷固件（课文第 5.3 节原样命令，全部通过）
+
+| 命令 | 实测输出 |
+| --- | --- |
+| `python -m esptool --port $PORT chip-id` | `ESP32-C3 (QFN32) revision v0.4`；`Wi-Fi, BT 5 (LE), Single Core, 160MHz, Embedded Flash 4MB (XMC)`；`Crystal 40MHz`；`USB mode: USB-Serial/JTAG`；MAC `e8:3d:c1:8e:4f:f0`；**WARNING: ESP32-C3 has no chip ID. Reading MAC address instead.**（正常，非错误） |
+| `flash-id` | `Manufacturer: 46 / Device: 4016 / Detected flash size: 4MB` |
+| `read-flash 0 0x400000` | 4194304 字节 / 27.6s / 1216.3 kbit/s |
+| `erase-flash` | 0.7 秒 |
+| `write-flash -z 0x0 ESP32_GENERIC_C3-...bin`（带 `--chip esp32c3 --baud 460800`） | 1779264 字节（压缩 1083505）/ 6.1s / 2324.4 kbit/s / `Hash of data verified` |
+
+- 全部命令都靠 esptool 经 RTS/DTR **自动**进下载模式成功，
+  说明 5.4 节"按住 BOOT 点 RST"只是备用手段（需手动按键，未自动验证）。
+- 复位后 REPL 正常：`MicroPython v1.24.1 on 2024-11-29; ESP32C3 module with ESP32C3`。
+
+### 4.9.3 REPL 与第一批命令（课文第 4 节）
+
+- `mpremote connect PORT repl`：pty 探测到 `>>>`，`print(1+1)` → `2`；
+  `screen PORT 115200` 同样可进（`print(6*7)` → `42`）。
+- Ctrl-D 软复位打印 `MPY: soft reboot` + banner；Ctrl-C 可打断循环。
+- `machine.freq()`=**160000000**；`esp.flash_size()`=**4194304**；
+  `os.listdir()`=`['boot.py']`；`sys.implementation`=`('micropython',(1,24,1,''),'ESP32C3 module with ESP32C3')`；
+  `machine.unique_id()`=`b'\xe8=\xc1\x8eO\xf0'`（与 MAC 一致）；
+  `machine.deepsleep`/`lightsleep` 均存在。
+- `Pin(8, Pin.OUT)`：`value(0)`→0（亮）、`value(1)`→1（灭），闪 3 轮正常。
+- `mpremote ls` / `cp /tmp/sm_main.py :sm_main.py` / `rm :sm_main.py` 全部成功。
+- `eval` 只接受单一表达式，含 `;` 的多语句会 `SyntaxError`；批量验证用 `exec`。
+
+### 4.9.4 硬复位 ROM 日志：与 Mini 附录 B 完全一致
+
+通过 REPL 执行 `import machine; machine.reset()` 后抓到：
+
+```
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403806b8
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fcd5820,len:0xf28
+load:0x403cc710,len:0x944
+load:0x403ce710,len:0x2b1c
+entry 0x403cc710
+```
+
+`load:0x403ce710` / `entry 0x403cc710` 与 `EXPLORATION_ALPHA_PI_MINI.md` 附录 B
+在 Mini USB 口抓到的日志逐字一致 —— **直接印证了"上电时 GPIO21/UART0 TX 打印 ROM 日志"，
+这块板可作为附录 B 扫脚法的安全练习靶**。
+
+### 4.9.5 联网与 GPIO 矩阵（课文第 3、6 节）
+
+- `sta.active(True)`；`sta.scan()` 扫到 2 个网络（`CocoLink` ch9 rssi -50、
+  `ChinaNet-JJ2ZUV` ch11 rssi -75，均 2.4GHz）；`isconnected()`=False；
+  `ifconfig()`=`('0.0.0.0',...)`；`config('mac')`=`b'\xe8=\xc1\x8eO\xf0'`。
+- AP 模式 `ap.config(ssid="C3-小课堂", password="12345678")` 成功（中文 SSID 可用，channel 1）。
+- ADC1 GPIO0～4 分别读到 1021/906/4095/1069/984；
+  **ADC2 GPIO5 在 Wi-Fi 开启时仍返回 3017、不报错**（老款 ESP32 会抛异常），
+  但数值不可信 —— 课文"读不准"措辞准确，已补实测说明。
+- `PWM(Pin(10))`、`SoftI2C(scl=9,sda=8)`、`SoftSPI(sck=4,mosi=6,miso=5)` 均可创建。
+- **`UART(0)` 报 `OSError(-259,'ESP_ERR_INVALID_STATE')`（被 REPL/console 占用）**；
+  `UART(1)` 默认 `tx=10,rx=9`，显式 `UART(1,115200,tx=21,rx=20)` 可初始化并 `write()`；
+  `UART(2)` 不存在。这是本次发现的最重要修正点。
+
+### 4.9.6 查证后修正的文档问题
+
+1. **strapping 脚误标**：课文 3.3 表把 `6`/`7` 标成 strapping。
+   核对 ESP-IDF 官方 GPIO 文档与 ESP32-C3 Hardware Design Guidelines：
+   **strapping 只有 GPIO2、8、9**；6/7 是 JTAG MTCK/MTDO（也是 FSPI 信号）。
+   已改为"默认是 JTAG 信号脚，不是 strapping，当普通 GPIO 没问题"。
+2. **UART0 编程占用**：3.2 表格后新增实测补充块，3.3 的 20/21 行补提示。
+3. **SPI 引脚**：3.2 表把 `4=SCK,5=MISO,6=MOSI,7=SS` 标为"常见分配示例"
+   （芯片默认 FSPI 是 6=FSPICLK、4=FSPIHD、5=FSPIWP、7=FSPID；有 GPIO 矩阵可改）。
+4. **esptool 的 no-chip-ID 警告**：5.3 节补充说明这不是错误。
+5. 4.1 端口示例改为实测 `/dev/cu.usbmodem143201` 并强调每次会变；
+   5.3 的 `PORT=` 同步；`read-flash` 补 `--baud 460800`。
+6. 4.3 补 `import esp; esp.flash_size()` 的空格、实测值注释、Ctrl-C/Ctrl-D 说明。
+7. 4 节引言、九节小纸条、4.8 节说明里的"未接电脑、未实测"全部改为已实测，
+   新增 **4.6 节"本板实测：这些命令都跑通了"** 清单表。
+
+### 4.9.7 板子当前状态
+
+板子现跑 **MicroPython v1.24.1 (ESP32_GENERIC_C3)**，与科普文教学一致。
+原厂 Arduino 固件完整备份在 `firmware_bin/supermini_arduino_factory_4MB.bin`，
+还原命令已写在课文 5.3 节末尾。
