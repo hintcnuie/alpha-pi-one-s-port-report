@@ -567,17 +567,22 @@ def do_welcome():
     cb.led_show_string_async(welcome)          # ① 屏幕滚出 Welcome
     cb.playAsync(DataStruct("welcome.dat"))    # ② 喇叭说"你好呀，欢迎欢迎"
     loop = cb.play_record_loop()               #    给小助手"打心跳"，声音才送得出去
+    last = time.ticks_ms()                     #    记住上一次换灯的时刻
+    on = False
     i = 0
-    while i < 40:                             # ③ 声音说多久，彩灯就闪多久
+    while i < 2000:                           # ③ 声音说多久，彩灯就闪多久
         try:
-            next(loop)                        # 送出一小段声音
+            next(loop)                        # 全速送出一小段声音（千万不能在这儿睡）
         except StopIteration:                 # 声音送完了，停下来
             break
-        if i % 2 == 0:
-            actuator.ShowRainbow()             # 亮：一整圈彩虹
-        else:
-            clear()                            # 灭
-        time.sleep_ms(150)
+        now = time.ticks_ms()
+        if time.ticks_diff(now, last) >= 180: # 到点才换灯，不挡住心跳
+            last = now
+            on = not on
+            if on:
+                actuator.ShowRainbow()         # 亮：一整圈彩虹
+            else:
+                clear()                        # 灭
         i += 1
     clear()
 
@@ -602,8 +607,13 @@ while True:
   所以彩灯能同时闪——这正是第 1.2 节"异步"的本事。
 - `loop = cb.play_record_loop()` + `next(loop)`：声音要一小段一小段送给小助手，  
   每 `next` 一次就是给它"打一下心跳"。声音送完，这个任务就停了（`StopIteration`）。
-- `if i % 2 == 0` 亮 / `else` 灭：奇偶交替，彩灯就一闪一闪；  
-  **声音送完才停**，所以说话和闪灯是同时开始、同时结束的。
+- `time.ticks_diff(now, last) >= 180`：不看"睡了多久"，只看**时钟走了多久**。  
+  离上次换灯过了 180 毫秒，才把 `on` 翻一下：`on` 是 True 就亮彩虹、False 就全灭。
+- **这里为什么不能写 `sleep_ms`？** 心跳必须一遍遍尽量快地打，小助手才不会"断粮"。  
+  我们一开始在两次心跳之间睡了 150 毫秒，结果声音被拉长、断断续续听不清；  
+  改成"时钟到点才换灯、心跳一刻不停"，声音就顺了（实测整段 2.6 秒，和直接播放一样快）。  
+  这跟第五节"别把小助手问晕"是同一类道理：**一件事的节奏，不能拖累另一件事**。
+- **声音送完才停**，所以说话和闪灯是同时开始、同时结束的。
 - `if cur == 1 and was == 0`：只在"刚有人来"的那一下触发，  
   跟第 2 课按按钮认"上升沿"是同一个道理——人站着不动，不会反复欢迎。
 
@@ -623,13 +633,14 @@ python code/host/deploy_c3.py code/board/ir_rgb_c3.py
 
 **为什么会这样？** 红外模块像门卫一样盯着"有没有人动"：有 → 1，没有 → 0。  
 大脑每 0.1 秒看一次，一发现"刚才 0、现在 1"，就喊 `do_welcome()`：  
-屏幕、喇叭、彩灯三路一起出发，又靠"打心跳"把声音和闪烁对齐。  
+屏幕、喇叭、彩灯三路一起出发；心跳全速送声音，换灯只按时钟到点，两件事互不拖累。  
 一块小灯板，就这样变成了会迎客的小机器人。
 
 ### 8.5 再试两道小挑战
 
 - 把 `IR_PIN` 改成 `"4"` 再运行第 1 步：数字还会变吗？（插口选错，就读不到红外了。）
-- 在第 3 步里把 `time.sleep_ms(150)` 改大一点，彩灯会闪得更慢还是更快？
+- 在第 3 步里把 `>= 180` 改成 `>= 400`：彩灯会闪得更慢还是更快？声音会跟着变慢吗？
+  （答案：灯变慢，声音不变——因为心跳全速跑，换灯只是"看一眼时钟"。）
 
 ---
 
@@ -740,7 +751,8 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   红外接 P1（`read_infrared_sensor(DataStruct("5"))`）、彩灯接 P2（`InitNP(DataStruct("4"))`，14 颗灯）。
   声音卡片 `welcome.dat` 由 [`../tools/make_voice.py`](../tools/make_voice.py) 用 TTS 合成"你好呀，欢迎欢迎"生成，
   格式为 22050Hz/mono/8bit-unsigned、46 字节头（与板载 `hello.dat` 一致）。
-  第 3 步用 `playAsync()` + `play_record_loop()` 心跳驱动，实现"声音与闪烁同时"，且全程不调 `Update()`。
+  第 3 步用 `playAsync()` + `play_record_loop()` **全速心跳**驱动（心跳之间不能 `sleep_ms`，
+  否则音频断续），闪烁改用 `time.ticks_diff()` 计时到点翻转，实现"声音与闪烁同时"，全程不调 `Update()`。
   实测：红外读数 `0/1`，刚上电要预热十几秒，触发后保持 1 约 5 秒；彩灯板编号 1～14 对应程序 0～13。
 - 第 4 课刷机资料见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 3 节；
   完整调试记录见同一文件。

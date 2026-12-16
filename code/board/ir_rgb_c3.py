@@ -27,17 +27,22 @@ def do_welcome():
     cb.led_show_string_async(welcome)          # ① 屏幕滚出 Welcome
     cb.playAsync(DataStruct("welcome.dat"))    # ② 喇叭说"你好呀，欢迎欢迎"
     loop = cb.play_record_loop()               #    给小助手"打心跳"，声音才送得出去
+    last = time.ticks_ms()                     #    记住上一次换灯的时刻
+    on = False
     i = 0
-    while i < 40:                             # ③ 声音说多久，彩灯就闪多久
+    while i < 2000:                           # ③ 声音说多久，彩灯就闪多久
         try:
-            next(loop)                        # 送出一小段声音
+            next(loop)                        # 全速送出一小段声音（千万不能在这儿睡）
         except StopIteration:                 # 声音送完了，停下来
             break
-        if i % 2 == 0:
-            actuator.ShowRainbow()             # 亮：一整圈彩虹
-        else:
-            clear()                            # 灭
-        time.sleep_ms(150)
+        now = time.ticks_ms()
+        if time.ticks_diff(now, last) >= 180: # 到点才换灯，不挡住心跳
+            last = now
+            on = not on
+            if on:
+                actuator.ShowRainbow()         # 亮：一整圈彩虹
+            else:
+                clear()                        # 灭
         i += 1
     clear()
 

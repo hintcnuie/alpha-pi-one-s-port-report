@@ -367,9 +367,11 @@ def Loop1():
   `play_record_loop()` 是生成器，每 `next` 调 `currentMission.tickStep()`，
   任务完成后 `currentMission=None` 并 `StopIteration`。
 - 实测组合 `playAsync` + 心跳 + `ShowRainbow()`/`clear()` 交替 35 轮稳定、无异常、串口存活。
-- 最终 `do_welcome()`：`playAsync` 后循环 `next(loop)` 直到 `StopIteration`
-  （上限 40 次，每次 `sleep_ms(150)`，奇偶交替亮/灭），实测 **9298 ms 结束、`mission=None`**，
-  即"声音送完、灯也闪完"，两者同步。
+- 初版 `do_welcome()`：`playAsync` 后循环 `next(loop)` 直到 `StopIteration`
+  （上限 40 次，每次 `sleep_ms(150)`，奇偶交替亮/灭），实测 9298 ms、`mission=None`。
+  **该版本声音被拉长、断断续续听不清（见 4.7.6），已废弃。**
+- 修复版：`next(loop)` 全速运行，闪烁改由 `time.ticks_diff(now,last)>=180` 计时翻转
+  （上限 2000 次），实测 **2617 ms 结束、`mission=None`、翻转 13 次**，与同步 `play()` 耗时一致。
 
 ### 4.7.4 三份递进代码与部署实测
 
@@ -391,3 +393,27 @@ def Loop1():
   更新引言、"自己也来试一试"、"给大人的一行小纸条"。
 - 插图 `kids-science/ir-rgb.svg` 改版：上半三件硬件、中部三小步、下部一次欢迎的接力赛。
 - `README.md` 目录表补 `ir_step1/step2`、`tools/make_voice.py`、`welcome.dat` 说明。
+
+### 4.7.6 读音断断续续：定位与修复（2026-12-16 15:00，用户反馈）
+
+用户反馈"欢迎语断断续续听不清"。排查顺序与结论：
+
+1. **先排除音源**：分析 `audio/welcome.dat` 能量包络（20ms/帧，`|x-128|` 均值），
+   只有 3 段正常静音——开头 600ms（TTS 前置静音）、1240ms 起 380ms（"你好呀，"逗号停顿）、
+   2400ms 起 360ms（尾静音）；峰值 20.5、均值 5.3，语音连续，**音源无断裂**。
+2. **再查发送机制**：反编译 `actuator.mpy` 确认 `setPixelColor()` 每次都调 `NP_write()`
+   （`np.write(); sleep_ms(1); np.write()`），所以 `clear()` 清 14 颗灯约 50ms；
+   `cb.play()` 同步版是**连续**按 200 字节块流式发送，2623ms 发完（≈音频时长）。
+3. **根因**：初版 `do_welcome()` 在两次 `next(loop)` 心跳之间 `sleep_ms(150)`，
+   且每隔一次还要 `clear()` 阻塞 50ms。`play_record_loop()` 的 `tickStep()` 每次只送一小段音频，
+   心跳被拖慢 → 协处理器音频缓冲欠载 → 播放被拉长到 9298ms、断断续续。
+   （对照：官方 `ht_main.py` 的 `start()` 是 `while True` 全速 `next(soundLoop)`，无 sleep。）
+4. **修复**：把"打心跳"与"闪烁节奏"解耦——
+   `next(loop)` 全速循环不休眠；用 `time.ticks_diff(now, last) >= 180` 判断是否该翻转灯，
+   到点才 `ShowRainbow()` / `clear()`；循环上限 2000 防死循环，`StopIteration` 即结束。
+   实测 2617ms 完成、`mission=None`、翻转 13 次，与同步播放耗时一致，声音连续。
+5. 同步更新：第 3 步代码、科普文 8.4 代码块与"为什么不能写 sleep_ms"解释、
+   8.5 小挑战、给大人的小纸条、4.7.3 实测表。
+
+> 教学副产品：这个坑正好呼应第五节"别把小助手问晕"——
+> 一件事的节奏不能拖累另一件事，已写进课文作为"为什么会这样"的一部分。
