@@ -600,9 +600,10 @@ python3 tools/wifi_setup.py --port /dev/cu.usbmodem143201
 注意不能用 `'\xNN'` 逐字节拼：实测 MicroPython 会把 `\xNN` 当 Unicode 码点再编码成
 UTF-8，中文会二次编码成乱码；改为原样传 UTF-8 字符、只转义引号/反斜杠/控制字符。
 
-板子上跑的代码：`sta.active(True)` → `connect()` → 最多 60×250ms 等
-`isconnected()` → 打印 `WIFI_CONNECTED` / `WIFI_IP` / `WIFI_RSSI`，
-成功后 `ntptime.settime()` 对时；失败打印 `sta.status('reasons')` 与 `status()`。
+板子上跑的代码：`sta.active(True)` → `connect()` → 最多 100×250ms（25 秒）等
+`isconnected()`，等待中记录每次状态跳变 → 成功打印 `WIFI_IP` / `WIFI_RSSI` 并
+`ntptime.settime()` 对时；失败打印 `status()` 数值与 `network.STAT_*` 名称、
+`disconnect()` 停掉重试、再 `scan()` 列出可见 AP。主机侧把状态码翻译成中文。
 
 密码不落盘的三条保证：① 只存在进程内存，脚本 `finally` 里 `del pw, code`；
 ② 不写文件、不生成密文、不进 git、不进命令历史；③ 不作为命令行参数传给
@@ -614,5 +615,31 @@ UTF-8，中文会二次编码成乱码；改为原样传 UTF-8 字符、只转�
 自动识别到唯一串口 `/dev/cu.usbmodem143201`，交互、raw REPL 进入/退出、
 代码下发、结果解析全部正常，板子返回 `WIFI_CONNECTED False` / `WIFI_STATUS 1001`
 （密码错导致的连接失败，符合预期），终端未出现假密码的明文或转义串。
-真密码需在用户侧运行脚本时输入，`sta.connect()` 成功与 `ntptime.settime()`
-的联网结果待用户确认。
+
+#### 首跑结果与状态码诊断（2026-12-17 02:5x）
+
+用户用 `--port /dev/cu.usbmodem143201` 首跑、名称回车用默认 `CocoLink`、输入真密码后，
+返回 `WIFI_CONNECTED False` / `WIFI_STATUS 1001`。旧版脚本只报数字不解释，遂上板查：
+
+- `dir(network)` 里的常量：**`1001 = STAT_CONNECTING`（仍在反复重试）**、
+  `202 = STAT_WRONG_PASSWORD`、`1010 = STAT_GOT_IP`、`1000 = STAT_IDLE`，
+  另有 200/201/203/204/210/211/212 等 ESP-IDF 断开原因。1001 不是"密码错"的直接证据。
+- 这个固件**不支持 `sta.status('reasons')`**（`ValueError('unknown status param')`），
+  所以旧版那行被 `try/except` 吞掉、没打出原因；未连时 `status('rssi')` 报
+  `OSError('Wifi Not Connected')`。只能读 `status()` 数值自己翻译。
+- `sta.disconnect()` 后 `status()` 返回 **2 = `WIFI_REASON_AUTH_EXPIRE`**（认证超时），
+  指向密码/认证方式不匹配；随后 `scan()` 恢复正常，看到 **两个 `CocoLink` ch9
+  rssi -46/-68、authmode 3（WPA2）**，信号和 AP 都没问题。
+- 结论：名称、2.4GHz、信号、加密方式均正常，最可能是 `getpass` 不回显导致
+  首次密码敲错（或粘贴带空格/换行）。
+
+脚本据此升级为"会自己诊断"的版本：等待 25 秒并记录状态跳变；失败时用
+`network.STAT_*` 反查状态码、翻译成中文，`disconnect()` 停止重试，再 `scan()`
+列出可见 AP（名称/信道/dBm/加密方式）；主机侧若在等待中见到
+`STAT_WRONG_PASSWORD` 就优先给出"密码不对"的结论。
+
+假密码复测输出（节选）：`WIFI_STATE 202 STAT_WRONG_PASSWORD` 多次 →
+`WIFI_STATUS 1001 STAT_CONNECTING` → `SCAN_COUNT 6`（2 个 CocoLink ch9 -62 WPA2、
+`ChinaNet-JJ2ZUV`、`ChinaNet-JJ2ZUV_Wi-Fi5` 等），中文提示与 AP 列表正确打印，
+屏幕仍无密码泄露。真密码需用户再跑一次仔细输入；`sta.connect()` 成功与
+`ntptime.settime()` 的联网结果待用户确认。

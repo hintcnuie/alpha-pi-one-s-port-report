@@ -404,7 +404,7 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
 | `audio/` | Zero 的音频素材与中间文件：A/B/C 字母音、`welcome.dat`（"你好呀，欢迎欢迎"）及其 wav/u8 中间文件 |
 | `tools/make_voice.py` | 把一句话做成板载声音卡片（TTS 合成 → 22050Hz/8bit → 46 字节头 → 可选上传） |
-| `tools/wifi_setup.py` | 一键给 ESP32-C3 Super Mini 设 Wi-Fi：运行后输入名称与密码，脚本经 USB 串口直接让板子联网并对时；密码只在内存里，不写文件、不进 git |
+| `tools/wifi_setup.py` | 一键给 ESP32-C3 Super Mini 设 Wi-Fi：运行后输入名称与密码，脚本经 USB 串口直接让板子联网并对时；连不上会翻译状态码、列出可见 AP；密码只在内存里，不写文件、不进 git |
 | `images/` | 板子照片与 One S 游戏截图（`07` One S、`08` Zero、`19~21` ESP32-C3 Super Mini 正面/芯片/背面） |
 
 全程未接触、未上传任何本机机密或敏感信息。
