@@ -32,19 +32,23 @@ def read_one_block(esp, offset: int, block_size: int) -> bytes:
     """读取单个块并做 MD5 校验；失败抛异常。"""
     # READ_FLASH 命令格式与 ESPLoader.read_flash 一致：
     #   struct.pack('<IIII', offset, length, sector_size, 64)
+    # 关键：READ_FLASH 的 sector_size 参数对这块板的原生 USB 极其敏感。
+    # esptool 默认用 FLASH_SECTOR_SIZE=0x1000，会导致每块稳定丢字节（0xffd）
+    # 并让芯片假死。实测 sector_size=0x40 时传输完全可靠（digest 校验通过）。
+    sector_size = 0x40
     esp.check_command(
         "read flash block",
         esp.ESP_CMDS["READ_FLASH"],
-        struct.pack("<IIII", offset, block_size, esp.FLASH_SECTOR_SIZE, 64),
+        struct.pack("<IIII", offset, block_size, sector_size, 64),
     )
     data = b""
     while len(data) < block_size:
         esp._port.timeout = 5
         p = esp.read()
         data += p
-        if len(data) < block_size and len(p) < esp.FLASH_SECTOR_SIZE:
+        if len(data) < block_size and len(p) < sector_size:
             raise FatalError(
-                "short frame: expected %#x got %#x" % (esp.FLASH_SECTOR_SIZE, len(p))
+                "short frame: expected %#x got %#x" % (sector_size, len(p))
             )
         esp.write(struct.pack("<I", len(data)))
     if len(data) != block_size:

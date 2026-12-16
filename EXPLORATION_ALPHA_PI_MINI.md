@@ -523,3 +523,35 @@ bDeviceClass 0xEF、Full Speed 12Mbps），在 esptool 读 Flash 的大块传输
 - 阻塞点：原生 USB 读 Flash 丢字节 + 读失败后芯片假死；恢复需物理断电。
 
 esptool 版本已恢复为 5.7.0，未污染 base 环境。
+
+### 10.8 决定性突破：找到读 Flash 丢字节的真正参数（2026-12-16 10:20）
+
+这一轮终于定位并解决了困扰多轮的核心问题。
+
+**关键实验**：直接用 esptool 底层 READ_FLASH 命令，改变它的 `sector_size` 参数做对比：
+
+```text
+READ_FLASH 命令 data = struct.pack('<IIII', offset, length, sector_size, 64)
+
+sector_size = 0x1000 (esptool 默认 FLASH_SECTOR_SIZE)  -> 失败：每块丢字节 0xffd / stream stopped
+sector_size = 0x100                                    -> 失败：Packet content transfer stopped
+sector_size = 0x40  (64 字节)                          -> 成功！4096/4096 完整 + digest 校验通过，0.19s
+```
+
+**根因**：不是供电、不是波特率、不是工具版本，而是 **READ_FLASH 命令的 `sector_size`
+参数过大**，这块板的原生 USB Serial/JTAG 在 0x1000/0x100 的分帧下丢字节；
+降到 **0x40** 后传输完全可靠。这是本项目的关键排障结论。
+
+**佐证 Flash 内容有效**：用 0x40 成功读到两个位置，都带有效镜像头：
+```text
+offset 0x00000: e9 03 02 2f 10 c7 3c 40 ...   (magic e9=ESP image, 03=C3, 02=seg)
+offset 0x10000: e9 06 02 2f 26 04 38 40 ...
+```
+说明 Flash 里有**有效固件**，不是空片；之前看到的 `entry 0x403cc710` 属正常 ROM 阶段日志。
+
+**已修复脚本** `code/host/mini_backup_robust.py`：把 sector_size 从 `esp.FLASH_SECTOR_SIZE`
+改为 `0x40`，分块读取 + 每块 digest 校验 + 失败重试。语法已验证通过。
+
+**剩余障碍**：一次失败的读取（用错误 sector_size 测试时）会让芯片进入较深假死，
+DTR/RTS 软复位这次未能恢复，需要物理断电一次。断电恢复后，用修复后的脚本
+（sector_size=0x40）应可完成完整 4MB 备份，进而做 REPL/固件分析/GPIO 实测。
