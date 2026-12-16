@@ -8,7 +8,7 @@
 
 1. **第 1 课**：只让点阵显示 HELLO，学会把代码上传并运行（第 1.1、1.2 节）。
 2. **第 2 课**：让文字更听话，再加上按钮和声音（第二节到第七节）。
-3. **第 3 课**：给板子接上"红外眼睛"和"RGB 彩灯"，学会读传感器、点亮彩灯（第八节）。
+3. **第 3 课**：接上"红外眼睛"和"RGB 彩灯"，分三步做出会写字、说话、闪灯的迎宾小机器人（第八节）。
 4. **第 4 课**：给板子刷上小智 AI，让它真的会"听"和"答"（第九节）。
 
 > 想看看另一块四键彩屏板 One S 能玩什么？那篇单独放在 [`one-s-showcase.md`](one-s-showcase.md)，本文不混讲。
@@ -366,12 +366,12 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 
 ---
 
-## 八、第 3 课：给 Zero 装上"红外眼睛"和"RGB 彩灯"
+## 八、第 3 课：三步做出一个"迎宾小机器人"
 
 前两课，Zero 都靠它自己身上的点阵、按键和喇叭玩。  
 今天桌上又出现了两块小配件，像是给这位"新同学"装上了新器官：
 
-- **一块黑色半球的板子**：背面印着 `INFRARED`，是它的**红外眼睛**，插在板子的 **P1** 口；
+- **一块黑色半球的板子**：背面印着 `INFRARED`，是它的**红外眼睛**（人体感应模块），插在 **P1** 口；
 - **一块印着 1～14 号小灯圈圈的板子**：印着 `RGB`，是它的**彩灯板**，插在 **P2** 口。
 
 ![红外模块](../images/16-alphapi-infrared-module.jpg)
@@ -381,6 +381,15 @@ C 卡片还做了一个特别处理：把"西"念 **两遍**，中间空 **0.15 
 ![RGB 彩灯板](../images/18-alphapi-rgb-board.jpg)
 
 *图：RGB 彩灯板，14 颗小灯摆成一圈，板上印着 1～14 的编号。*
+
+**先看今天最后要做出来的样子**：有人走到板子跟前——
+
+- 点阵屏滚出 **Welcome**；
+- 小喇叭说 **"你好呀，欢迎欢迎"**；
+- 14 颗 RGB 彩灯**一闪一闪**，像在拍手欢迎。
+
+一口气把三件事都写完有点难，所以我们分**三小步**往上走：  
+**第 1 步**学会用红外眼睛 → **第 2 步**让彩灯有规律地闪 → **第 3 步**把两者合起来。
 
 ### 8.1 先认一认 P1 和 P2
 
@@ -395,126 +404,232 @@ Zero 左边有两个小插口，一个叫 **P1**，一个叫 **P2**。
 所以写程序时会看到这两个数字：**红外用 `"5"`，彩灯用 `"4"`**。  
 插错了也没关系，把程序里的 5 和 4 对调一下就好。
 
-### 8.2 第一步：让 14 颗小灯亮起来
+### 8.2 第 1 步：让"红外眼睛"工作起来
 
-**要做什么？** 先不管红外，只让那块彩灯板亮起来。
+**要做什么？** 先只玩红外模块。学会**选好端口**、写几行代码，  
+运行之后看到**红外模块亮起来**——这说明端口选对了、模块开始工作了；  
+再在黑色半球前挥挥手，看电脑上的数字从 0 跳到 1。
 
-**代码长这样**：
-
-```python
-import actuator
-from basic import DataStruct
-
-actuator.InitNP(DataStruct("4"))           # P2 口：认一认这串 14 颗的彩灯
-actuator.SetBrightness(DataStruct("60"))   # 亮度 60（0～100）
-
-actuator.setPixelColor(DataStruct("0"), DataStruct(0xFF0000))  # 第 1 颗：红
-actuator.setPixelColor(DataStruct("1"), DataStruct(0x00FF00))  # 第 2 颗：绿
-actuator.setPixelColor(DataStruct("2"), DataStruct(0x0000FF))  # 第 3 颗：蓝
-```
-
-**每一行都在说什么？**
-
-- `import actuator`：借"动作工具箱"，彩灯归它管。
-- `actuator.InitNP(DataStruct("4"))`：`NP` 是彩灯串（NeoPixel）的缩写。  
-  `"4"` 是 P2 口的 4 号脚——大脑在这里找到了 **14 颗** 串成一串的彩灯。
-- `actuator.SetBrightness(DataStruct("60"))`：把亮度调成 60，0 是最暗、100 是最亮。
-- `actuator.setPixelColor(DataStruct("0"), DataStruct(0xFF0000))`：  
-  第一个数是"第几颗灯"（**从 0 开始数**，板上的 1 号对应程序里的 0），  
-  第二个是颜色——`0xFF0000` 是红、`0x00FF00` 是绿、`0x0000FF` 是蓝。
-- 想一次全亮？还有一句 `actuator.ShowRainbow()`：14 颗灯会排成一道彩虹。
-
-**会看到什么结果？** 彩灯板上 1、2、3 号灯分别亮起红、绿、蓝；  
-再运行 `actuator.ShowRainbow()`，一整圈灯会变成彩虹。
-
-### 8.3 第二步：让红外"眼睛"看见你
-
-**要做什么？** 让大脑问一问红外模块："前面有人吗？"
-
-**代码长这样**：
+**代码长这样**（文件：`../code/board/ir_step1_c3.py`）：
 
 ```python
+import time
 import sensor
 from basic import DataStruct
 
-v = sensor.read_infrared_sensor(DataStruct("5"))   # P1 口：读红外
-print(v)      # 没人时是 0；有人动时是 1
+IR_PIN = "5"        # ← 选好端口：P1 口就是 5 号脚（P2 是 4 号）
+
+while True:
+    v = sensor.read_infrared_sensor(DataStruct(IR_PIN))   # 读一次红外：0=没人，1=有人
+    print(v)                                            # 把结果打在电脑上看
+    time.sleep_ms(200)                                  # 歇 0.2 秒，再读一次
 ```
 
 **每一行都在说什么？**
 
 - `import sensor`：借"感觉工具箱"，红外归它管。
-- `sensor.read_infrared_sensor(DataStruct("5"))`：读 5 号脚（P1）的红外模块。  
+- `IR_PIN = "5"`：**这一步最关键——选端口**。P1 口对应 5 号脚，所以填 `"5"`。  
+  把它单独写成一个名字，等下想换口只改这一处。
+- `sensor.read_infrared_sensor(DataStruct(IR_PIN))`：读这根脚的高低电平。  
   它告诉大脑一个数：**0 = 没动静，1 = 有人动**。
-- `print(v)`：把结果打在电脑上，我们就能看见了。
+- `print(v)`：把结果打在电脑上，我们就能看见。
+- `while True` + `time.sleep_ms(200)`：每 0.2 秒问一次，一直问下去。
 
-**小知识**：这个红外模块是个"人体红外感应"小门卫，它感觉的是**热乎乎的身体在动**，
-所以站着不动它可能没反应，**要挥挥手**。另外它刚插上电要**先安静十几秒"预热"**；
+**怎么运行？** 还是第 1 课那三步（写清单 → 送进 `main.py` → 复位运行）：
+
+```bash
+conda activate alphapi
+python code/host/deploy_c3.py code/board/ir_step1_c3.py
+```
+
+**会看到什么结果？**
+
+- 程序一跑起来，**红外模块上的小指示灯亮了**——端口选对，模块通上电、开始站岗；
+- 电脑屏幕上不断打印 `0`；
+- 在黑色半球前**挥挥手**，数字变成 `1`，过几秒又自己回到 `0`。
+
+**小知识**：这个红外模块是个"人体红外感应"小门卫，它感觉的是**热乎乎的身体在动**，  
+所以站着不动它可能没反应，**要挥挥手**。另外它刚插上电要**先安静十几秒"预热"**；  
 一旦看到人，它会保持"1"大约 **5 秒**，然后自己回到 0。
 
-### 8.4 第三步：合起来——有人过来，彩灯亮一片
+**为什么会这样？** 我们反编译过板上的 `sensor.mpy`，这个函数其实很朴素：
 
-现在把两个本领装进一个程序：**看到有人 → 彩灯变彩虹；人走了 → 彩灯全灭**。  
-完整代码在 `../code/board/ir_rgb_c3.py`：
+```python
+def read_infrared_sensor(pin_port_d):
+    pin = Pin(DataStruct(pin_port_d).IntValue(), Pin.IN)
+    return pin.value()
+```
+
+就是"把 5 号脚设成输入，读一下它是高还是低"。选端口，就是告诉它去读哪根手指。
+
+### 8.3 第 2 步：接上 RGB 彩灯板，让它有规律地闪烁
+
+**要做什么？** 把彩灯板插到 P2 口，**在第 1 步的代码上再添几行**，  
+让 14 颗小灯亮起来，而且**有规律地一闪一闪**。
+
+**代码长这样**（文件：`../code/board/ir_step2_c3.py`，标了 `新加` 的就是这次添的）：
+
+```python
+import time
+import sensor
+import actuator                          # 新加：借"动作工具箱"
+from basic import DataStruct
+
+IR_PIN = "5"        # P1 口：红外模块
+RGB_PIN = "4"       # P2 口：RGB 彩灯板（新加）
+
+# ↓↓↓ 下面这些是第 2 步新加的 ↓↓↓
+actuator.InitNP(DataStruct(RGB_PIN))         # 认一认 P2 口上的 14 颗彩灯
+actuator.SetBrightness(DataStruct("60"))     # 亮度 0～100
+
+
+def clear():
+    # 把 14 颗灯全部熄灭（程序里 0～13，对应板上的 1～14 号）
+    for i in range(14):
+        actuator.setPixelColor(DataStruct(str(i)), DataStruct(0))
+
+
+while True:
+    v = sensor.read_infrared_sensor(DataStruct(IR_PIN))   # 第 1 步的代码：还在读红外
+    print(v)
+
+    actuator.ShowRainbow()      # 新加：亮起一整圈彩虹
+    time.sleep_ms(500)          # 等半秒
+    clear()                     # 新加：全部熄灭
+    time.sleep_ms(500)          # 再等半秒 —— 一闪一闪，很有规律
+```
+
+**新加的每一行都在说什么？**
+
+- `actuator.InitNP(DataStruct("4"))`：`NP` 是彩灯串（NeoPixel）的缩写。  
+  `"4"` 是 P2 口的 4 号脚——大脑在这里找到了 **14 颗** 串成一串的彩灯。
+- `actuator.SetBrightness(DataStruct("60"))`：亮度调成 60，0 最暗、100 最亮。
+- `def clear(): ...`：一个小帮手函数，把 0～13 共 14 颗灯都设成"黑色"（就是熄灭）。  
+  注意彩灯板印着 1～14，但**程序从 0 开始数**，板上 1 号 = 程序里 0 号。
+- `actuator.setPixelColor(第几颗, 颜色)`：颜色写成 `0xFF0000`（红）、`0x00FF00`（绿）、`0x0000FF`（蓝），  
+  写 `0` 就是熄灭。
+- `actuator.ShowRainbow()`：一次把 14 颗排成一道彩虹。
+
+**怎么运行？** 换个文件名就行：
+
+```bash
+python code/host/deploy_c3.py code/board/ir_step2_c3.py
+```
+
+**会看到什么结果？** 彩灯板**亮半秒、灭半秒**，整整齐齐地闪个不停；  
+终端还在照常打印红外的 0 / 1。两样本事各干各的，互不打扰。
+
+**为什么会这样？** 循环里四句话轮流做：  
+"亮彩虹 → 等 0.5 秒 → 全灭 → 等 0.5 秒"，然后从头再来。  
+就像心跳"咚—停—咚—停"，**固定节奏重复，就叫做有规律地闪烁**。
+
+### 8.4 第 3 步：合起来——有人出现，就一起欢迎
+
+**要做什么？** 把前面两样本事和屏幕、喇叭合到一起：  
+**只要红外发现"刚有人来"（从 0 跳到 1），就滚出 Welcome、说欢迎、闪彩灯。**
+
+先用一张声音卡片。第 2 课讲过"声音卡片是怎么做出来的"——这次请"播音老师"（TTS 服务）  
+念一句"你好呀，欢迎欢迎"，做成板子认得的 `welcome.dat`：
+
+```bash
+conda activate alphapi
+python tools/make_voice.py "你好呀，欢迎欢迎" welcome --voice girl_jie --upload
+```
+
+它会合成、转成 22050Hz / 8bit 的板载 WAV、拼好 46 字节头，再传到板子上。  
+电脑上留一份 `audio/welcome.dat`，板子上也有一份 `welcome.dat`。
+
+**代码长这样**（文件：`../code/board/ir_rgb_c3.py`）：
 
 ```python
 import time
 import sensor
 import actuator
+import controlBoard as cb
 from basic import DataStruct
 
-IR_PIN = "5"     # P1：红外模块
-RGB_PIN = "4"    # P2：RGB 彩灯板（14 颗）
+IR_PIN = "5"        # P1 口：红外模块
+RGB_PIN = "4"       # P2 口：RGB 彩灯板（14 颗灯）
 
 actuator.InitNP(DataStruct(RGB_PIN))
 actuator.SetBrightness(DataStruct("60"))
+welcome = DataStruct("Welcome").StringValue()
+
 
 def clear():
-    for i in range(14):                     # 把 14 颗灯全部熄灭
+    # 把 14 颗灯全部熄灭（程序里 0～13，对应板上的 1～14 号）
+    for i in range(14):
         actuator.setPixelColor(DataStruct(str(i)), DataStruct(0))
 
-clear()          # 开机先把灯全部关掉
-was = 0          # 上一次看到的状态：0 = 没人
+
+def do_welcome():
+    """把三件欢迎的事打包在一起做一遍。"""
+    cb.led_show_string_async(welcome)          # ① 屏幕滚出 Welcome
+    cb.playAsync(DataStruct("welcome.dat"))    # ② 喇叭说"你好呀，欢迎欢迎"
+    loop = cb.play_record_loop()               #    给小助手"打心跳"，声音才送得出去
+    i = 0
+    while i < 40:                             # ③ 声音说多久，彩灯就闪多久
+        try:
+            next(loop)                        # 送出一小段声音
+        except StopIteration:                 # 声音送完了，停下来
+            break
+        if i % 2 == 0:
+            actuator.ShowRainbow()             # 亮：一整圈彩虹
+        else:
+            clear()                            # 灭
+        time.sleep_ms(150)
+        i += 1
+    clear()
+
+
+clear()        # 开机先把灯全部关掉
+was = 0        # 上一次看到的状态：0=没人
 
 while True:
     cur = sensor.read_infrared_sensor(DataStruct(IR_PIN))
-    if cur == 1 and was == 0:       # 刚刚有人来
-        actuator.ShowRainbow()      # 亮起彩虹
-    elif cur == 0 and was == 1:     # 刚刚人走了
-        clear()                     # 全部熄灭
+    if cur == 1 and was == 0:    # 刚刚有人来（上升沿，第 2 课学过）
+        do_welcome()
     was = cur
-    time.sleep_ms(100)              # 歇 0.1 秒，再读一次
+    time.sleep_ms(100)           # 歇 0.1 秒，再看一次
 ```
 
 **每一行都在说什么？**
 
-- `IR_PIN = "5"`、`RGB_PIN = "4"`：把两个插口的编号先写下来，好记。
-- `def clear(): ...`：一个小帮手函数，把 0～13 共 14 颗灯都设成"黑色"（就是熄灭）。
-- `was = 0`：记住"上一次"的状态，一开始先当作没人。
-- `cur = sensor.read_infrared_sensor(...)`：读"这一次"的状态。
-- `if cur == 1 and was == 0`：**只在"刚有人来"的那一下**亮灯——  
-  跟第 2 课按按钮认"上升沿"是同一个道理。
-- `elif cur == 0 and was == 1`：只在"人刚走"的那一下熄灯。
-- `was = cur`：把这一次记下来，变成下一回的"上一次"。
+- `welcome = DataStruct("Welcome").StringValue()`：把要滚的字先打包好。
+- `def do_welcome(): ...`：把三件欢迎的事**打包成一个动作**，主循环喊一声就行。
+- `cb.led_show_string_async(welcome)`：让小助手滚一圈 Welcome，喊完就走（第 1 课的异步）。
+- `cb.playAsync(DataStruct("welcome.dat"))`：**点一下**声音卡片就返回，不在这儿干等，  
+  所以彩灯能同时闪——这正是第 1.2 节"异步"的本事。
+- `loop = cb.play_record_loop()` + `next(loop)`：声音要一小段一小段送给小助手，  
+  每 `next` 一次就是给它"打一下心跳"。声音送完，这个任务就停了（`StopIteration`）。
+- `if i % 2 == 0` 亮 / `else` 灭：奇偶交替，彩灯就一闪一闪；  
+  **声音送完才停**，所以说话和闪灯是同时开始、同时结束的。
+- `if cur == 1 and was == 0`：只在"刚有人来"的那一下触发，  
+  跟第 2 课按按钮认"上升沿"是同一个道理——人站着不动，不会反复欢迎。
 
-**怎么运行？** 和前面一样：
+**怎么运行？**
 
 ```bash
-conda activate alphapi
 python code/host/deploy_c3.py code/board/ir_rgb_c3.py
 ```
 
-**会看到什么结果？** 一开始 14 颗灯是灭的；  
-你把手伸到黑色半球前面**挥一挥**，彩灯板马上亮起满满一圈彩虹；  
-手拿开，过几秒（红外从 1 回到 0），灯就灭了。
+**会看到什么结果？** 一开机，彩灯全灭、安安静静；  
+你把手伸到黑色半球前**挥一挥**——屏幕滚出 **Welcome**，喇叭说  
+**"你好呀，欢迎欢迎"**，14 颗彩灯跟着一闪一闪；声音说完，灯也全灭，恢复站岗。
 
-![红外彩灯流程图](ir-rgb.svg)
+![三步走与一次欢迎的接力赛](ir-rgb.svg)
 
-*图：从"挥手"到"彩虹亮起"的小接力赛。*
+*图：上面是今天的三小步，下面是第 3 步里一次"欢迎"的接力赛。源文件：[ir-rgb.svg](ir-rgb.svg)。*
 
-**为什么会这样？** 红外模块像门卫一样盯着"有没有人动"：  
-有 → 输出 1；没有 → 输出 0。大脑每 0.1 秒看一次，发现 1 就喊"亮彩虹"，
-发现 0 就喊"全灭"。一块小灯板，就这样学会了"欢迎客人"。
+**为什么会这样？** 红外模块像门卫一样盯着"有没有人动"：有 → 1，没有 → 0。  
+大脑每 0.1 秒看一次，一发现"刚才 0、现在 1"，就喊 `do_welcome()`：  
+屏幕、喇叭、彩灯三路一起出发，又靠"打心跳"把声音和闪烁对齐。  
+一块小灯板，就这样变成了会迎客的小机器人。
+
+### 8.5 再试两道小挑战
+
+- 把 `IR_PIN` 改成 `"4"` 再运行第 1 步：数字还会变吗？（插口选错，就读不到红外了。）
+- 在第 3 步里把 `time.sleep_ms(150)` 改大一点，彩灯会闪得更慢还是更快？
 
 ---
 
@@ -597,8 +712,10 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
 - 按住 A 不放：它会一直念吗？（答案：不会，因为只认"刚按下"那一下。）
 - 盯着小灯数一数：HELLO 滚完一圈后，是不是又自己开始了？
 - 想一想：如果要把 HELLO 换成你的名字，需要改哪张"格子图"？
-- 在红外模块前挥挥手：彩灯是不是亮了？再等几秒，它是不是自己灭了？
-- 改一改第 3 课的程序：把 `ShowRainbow()` 换成 `setPixelColor` 只点亮 1 号灯，看看会怎样？
+- 第 1 步里把 `IR_PIN` 换成 `"4"` 再运行：挥手时数字还会变吗？（端口选错啦。）
+- 第 2 步里把两个 `sleep_ms(500)` 都改成 `200`：闪烁变快了还是变慢了？
+- 第 3 步里在红外前挥挥手：数一数是不是同时发生了"Welcome、说话、闪灯"三件事？
+- 改一改第 3 步的程序：把 `ShowRainbow()` 换成 `setPixelColor` 只点亮 1 号灯，看看会怎样？
 
 想看另一块彩屏板 One S 能玩什么游戏？翻翻 [`one-s-showcase.md`](one-s-showcase.md)。
 
@@ -617,10 +734,14 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
   —— 10 Hz 直读 `cb.keys[k].value()` 上升沿触发 `cb.play()`，
   每 3.5 秒重触发一次异步滚动。`C.dat` 是把"西"读两遍、中间插 0.15 秒静音拼成的，
   所以按 C 会听到两次 C 的读音。全程不调 `Update()`，避免协处理器假死。
-- 第 3 课代码：[`../code/board/ir_rgb_c3.py`](../code/board/ir_rgb_c3.py)
-  —— 红外模块接 P1（`sensor.read_infrared_sensor(DataStruct("5"))`），
-  RGB 彩灯板接 P2（`actuator.InitNP(DataStruct("4"))`，14 颗灯，`ShowRainbow()` / `setPixelColor()`）。
-  实测：红外读数 `0/1`，刚上电要预热十几秒，触发后保持 1 约 5 秒；彩灯板 14 颗灯与板上编号 1～14 对应（程序里 0～13）。
+- 第 3 课代码分三步：[`../code/board/ir_step1_c3.py`](../code/board/ir_step1_c3.py)（选端口读红外）、
+  [`../code/board/ir_step2_c3.py`](../code/board/ir_step2_c3.py)（加彩灯规律闪烁）、
+  [`../code/board/ir_rgb_c3.py`](../code/board/ir_rgb_c3.py)（合起来：Welcome + 欢迎语 + 闪烁）。
+  红外接 P1（`read_infrared_sensor(DataStruct("5"))`）、彩灯接 P2（`InitNP(DataStruct("4"))`，14 颗灯）。
+  声音卡片 `welcome.dat` 由 [`../tools/make_voice.py`](../tools/make_voice.py) 用 TTS 合成"你好呀，欢迎欢迎"生成，
+  格式为 22050Hz/mono/8bit-unsigned、46 字节头（与板载 `hello.dat` 一致）。
+  第 3 步用 `playAsync()` + `play_record_loop()` 心跳驱动，实现"声音与闪烁同时"，且全程不调 `Update()`。
+  实测：红外读数 `0/1`，刚上电要预热十几秒，触发后保持 1 约 5 秒；彩灯板编号 1～14 对应程序 0～13。
 - 第 4 课刷机资料见 [`../EXPLORATION_2026.md`](../EXPLORATION_2026.md) 第 3 节；
   完整调试记录见同一文件。
 - 插图均为 SVG 源文件，与本文同目录，直接用浏览器或 VS Code 打开即可看大图。

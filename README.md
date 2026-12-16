@@ -305,14 +305,15 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
 | `kids-science/*.svg` | 科普文配套插图；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
 | `code/ARCHITECTURE.md` | One S 代码分层与数据流 |
-| `code/board/` | 各板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py` / `ir_rgb_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
+| `code/board/` | 各板端程序；Zero：`hello_only_c3.py` / `hello_keys_c3.py` / 第 3 课三步 `ir_step1_c3.py`、`ir_step2_c3.py`、`ir_rgb_c3.py`；One S：`hello_display_ones.py` / `hello_keys_ones.py` / `main_safe_ones.py` |
 | `code/host/` | 串口、部署、分块上传等主机工具；One S 部署用 `deploy_ones.py`（自动备份原 main.py） |
 | `code/host/` | 串口、部署、分块上传等主机工具 |
 | `code/firmware/` | One S 厂方可读固件副本 |
 | `code/firmware_bin/` | Zero 厂方 `.mpy`（`controlBoard/basic/actuator/sensor`）+ 探索中后期镜像 `alphapi_c3_running_backup.bin`、`alphapi_c3_safe.bin` |
 | `firmware_bin/` | Zero 最早两份整片镜像：`alphapi_c3_full_4MB.bin`（首次备份）、`alphapi_c3_patched.bin`（仅改 36 字节禁用 `demo07`） |
 | `alphapi_zero_full_4MB.bin` | 2026-12-15 23:05 手工备份的当前整片（含 `hello_keys` 应用与 A/B/C 音频），未入库 |
-| `audio/` | Zero 的 A/B/C 音频素材与中间文件 |
+| `audio/` | Zero 的音频素材与中间文件：A/B/C 字母音、`welcome.dat`（"你好呀，欢迎欢迎"）及其 wav/u8 中间文件 |
+| `tools/make_voice.py` | 把一句话做成板载声音卡片（TTS 合成 → 22050Hz/8bit → 46 字节头 → 可选上传） |
 | `images/` | 板子照片与 One S 游戏截图（`07` One S、`08` Zero） |
 
 全程未接触、未上传任何本机机密或敏感信息。

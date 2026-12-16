@@ -308,3 +308,86 @@ KEY C pressed -> C.wav
 - 科普课：`kids-science/zero-for-beginners.md` 第八节"第 3 课：红外眼睛 + RGB 彩灯"；
   原第 3 课（刷小智 AI）顺延为第九节"第 4 课"。
 - 插图：`kids-science/ir-rgb.svg`；实物照片：`images/16~18-*.jpg`。
+- 注：本节例程后来被 4.7 节的三步课程改写与扩展（见下）。
+
+---
+
+## 4.7 第 3 课重构：三步做出"迎宾小机器人"（2026-12-16 下午）
+
+用户要求把第 3 课改成**三步递进**，最终效果为：人体感应到有人 →
+点阵显示 `Welcome` → 喇叭说"你好呀，欢迎欢迎" → RGB 彩灯板闪烁。
+三步分别是：① 选端口、学会用人体感应模块（运行后能看到红外模块亮起来）；
+② 在第 ① 步代码基础上加几行让彩灯板有规律闪烁；③ 合起来，有人出现时写字 + 闪灯（含声音）。
+
+### 4.7.1 关键发现：板上 `ht_main.py` 就是出厂官方课程
+
+读取板载 `ht_main.py`，`Loop1()` 正是用户描述的最终效果（图形化编程生成的代码）：
+
+```python
+def Loop1():
+    actuator.InitNP(DataStruct('5'))                       # 官方：P1 插 RGB
+    while True:
+        if DataStruct(sensor.read_infrared_sensor(DataStruct('4'))) == DataStruct('1'):  # P2 插红外
+            ... controlBoard.showString(DataStruct('You are')) ...
+            ... controlBoard.showString(DataStruct('Welcome')) ...
+            ... controlBoard.playUntilDone(DataStruct('r1.dat')) ...
+            actuator.setPixelColor(..., 16777215)          # 白色
+        actuator.ShowRainbow()
+        yield True
+```
+
+- 出厂接法是 **P1 插灯板、P2 插红外**，与本机（P1 红外、P2 灯板）相反，故本课参数对调。
+- 官方用 `showString()` 同步生成器 + `playUntilDone()` 生成器 + 主循环 `Update()`；
+  本课改用已验证更稳的 `led_show_string_async()` + `playAsync()`，全程不调 `Update()`。
+- `start()` 里 `next(soundLoop)`（`play_record_loop()`）驱动播放任务，是"边说边闪"的关键。
+
+### 4.7.2 声音卡片 `welcome.dat`
+
+- TTS 服务新地址 **http://192.168.50.42:8080**（旧 192.168.50.91 已不可达，502/No route to host）。
+  `GET /voices` 共 19 个音色；本次选 `girl_jie`（真人"小孩姐"童声，俏皮、语速偏快）。
+- `POST /tts {"text":"你好呀，欢迎欢迎","voice":"girl_jie"}` → 24kHz/16bit/mono WAV，
+  时长 2.75s。
+- 板载私有格式（与 `hello.dat` 头逐字节一致）：`fmt chunk=18, PCM, ch=1, rate=22050,
+  byterate=22050, blockalign=1, bits=8(unsigned, 静音 0x80), cbSize=0, data@偏移 46, 无 LIST`。
+  流程：`ffmpeg -ar 22050 -ac 1 -f u8` 得裸 u8 → 以 128 为中心 ×1.4 增益 → 拼 46 字节头。
+  产物 `audio/welcome.dat` 60719 字节 / 2.75s / 振幅 63~206（无削波）。
+- 新工具 `tools/make_voice.py` 把上述流程固化（说明书 7.3 节曾引用但文件缺失，本次补上），
+  支持 `--voice/--gain/--tts/--upload`；用 `code/host/upload_file.py` 分 119 块上传，
+  65 秒完成，板上校验 `SIZE 60719`、`RENAMED`。
+
+### 4.7.3 API 实测（决定"边说边闪"的写法）
+
+| 调用 | 实测 | 结论 |
+| --- | --- | --- |
+| `cb.led_show_string_async(DataStruct('Welcome').StringValue())` | 4 ms | 异步，不阻塞 |
+| `cb.play(DataStruct('welcome.dat'))` | 2623 ms | **同步阻塞**（≈音频时长），播放期间无法闪灯 |
+| `cb.playAsync(DataStruct('welcome.dat'))` + `next(cb.play_record_loop())` | 立即返回 | 非阻塞；每次 `next` 发一小段音频（"打心跳"），可同时驱动彩灯 |
+
+- 反编译确认：`playAsync()` 只是 `PushPlayRecordMission(False, path)`；
+  `play_record_loop()` 是生成器，每 `next` 调 `currentMission.tickStep()`，
+  任务完成后 `currentMission=None` 并 `StopIteration`。
+- 实测组合 `playAsync` + 心跳 + `ShowRainbow()`/`clear()` 交替 35 轮稳定、无异常、串口存活。
+- 最终 `do_welcome()`：`playAsync` 后循环 `next(loop)` 直到 `StopIteration`
+  （上限 40 次，每次 `sleep_ms(150)`，奇偶交替亮/灭），实测 **9298 ms 结束、`mission=None`**，
+  即"声音送完、灯也闪完"，两者同步。
+
+### 4.7.4 三份递进代码与部署实测
+
+| 步骤 | 文件 | 内容 |
+| --- | --- | --- |
+| 1 | `code/board/ir_step1_c3.py` | `IR_PIN="5"`，`read_infrared_sensor` 每 200ms 打印 0/1 |
+| 2 | `code/board/ir_step2_c3.py` | 保留第 1 步读红外，新增 `InitNP('4')` / `SetBrightness('60')` / `clear()`；`ShowRainbow()` ↔ `clear()` 各 500ms 交替 |
+| 3 | `code/board/ir_rgb_c3.py` | 上升沿触发 `do_welcome()`：`led_show_string_async(Welcome)` + `playAsync(welcome.dat)` + 心跳驱动的彩虹/全灭交替 |
+
+- 三份均 `py_compile` 通过，并用 `deploy_c3.py` 逐份部署：
+  第 1 步复位后串口连续打印 `0`；第 2 步约每 1 秒一个读数（闪烁循环正常）；
+  第 3 步复位无异常，读回 `cur=0, was=0, bright=60, 'welcome.dat' in os.listdir()=True`。
+- 板上 `main.py` 现为第 3 步最终版；直接调用 `do_welcome()` 已验证三件事同时发生。
+
+### 4.7.5 产出
+
+- 科普课第八节重写为 "8.1 认端口 / 8.2 第 1 步 / 8.3 第 2 步 / 8.4 第 3 步 / 8.5 小挑战"，
+  保留"做什么 → 怎么做 → 代码 → 每行意思 → 怎么运行 → 看到什么 → 为什么会这样"体例；
+  更新引言、"自己也来试一试"、"给大人的一行小纸条"。
+- 插图 `kids-science/ir-rgb.svg` 改版：上半三件硬件、中部三小步、下部一次欢迎的接力赛。
+- `README.md` 目录表补 `ir_step1/step2`、`tools/make_voice.py`、`welcome.dat` 说明。
