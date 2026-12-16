@@ -491,3 +491,35 @@ ERROR: Serial data stream stopped: Possible serial noise or corruption.
 1. 玩这块板第一步是**保证电池有电**——充电灯闪烁就先充电。
 2. 判断供电是否正常，不要只看板上的灯，要看**电脑能否稳定看到串口、读到芯片身份**。
 3. 不要在低电量下反复连接/读 Flash/刷机。
+
+### 10.7 电压充足下的复测：问题锁定为原生 USB 读 Flash 丢字节（2026-12-16 10:13）
+
+用户确认电池满电后继续。这一轮把"电压不足"排除，得到更精确的结论：
+
+- 串口偶尔能看到正常 ROM 启动日志 `load:0x403ce710,len:0x2a44 entry 0x403cc710`，
+  `chip-id` 稳定成功（ESP32-C3 / 4MB XMC / MAC 34:cd:b0:43:dd:f0）。
+- 但读 Flash 数据在 esptool 5.7.0 和临时换用的 4.7.0 下**都失败**，
+  症状一致：`Corrupt data, expected 0x1000 bytes but received 0xffd bytes`
+  （每 4096 字节块固定丢约 3 字节）或 `Serial data stream stopped`。
+- 多次出现 `Stub is already running`——stub 长期驻留 RAM，复位方式清不掉。
+- 逐块读取时，**第一块第一次就读到 0xffd**，之后芯片立即假死
+  （后续全部 `No serial data received`），说明一次失败的读取会触发不可恢复状态。
+
+**最终归因**：这块 Mini 用的是 ESP32-C3 **原生 USB Serial/JTAG**（USB 复合设备，
+bDeviceClass 0xEF、Full Speed 12Mbps），在 esptool 读 Flash 的大块传输下
+出现稳定的字节丢失；这不是供电、不是波特率、不是工具版本，而是**原生 USB 大数据读取的兼容问题**。
+（对比：Zero 也是 C3，但用外部 USB-UART 芯片，备份从无此问题。）
+
+**为此新增了稳健备份脚本** `code/host/mini_backup_robust.py`：
+逐块 0x1000 读取 + 每块独立 MD5 校验 + 失败重试该块，思路是把偶发丢字节限制在单块。
+但实测发现失败读取会让芯片假死，因此脚本的重试在无物理复位的情况下无法自动完成——
+**脚本已写好并保留，待芯片重新上电后可再尝试**；若仍失败，需改用外部 USB-UART 适配器
+（把 ESP32-C3 的 UART0 接出来）来读 Flash。
+
+**当前明确边界（截至本轮）**：
+- 已交付：身份、结构、玩法科普、结构图、安全探针、巡线模板、稳健备份脚本、
+  以及"必须用 14500 且要有电""充电灯闪要先充电"等关键实测知识。
+- 未交付：完整 4MB 备份、实测 GPIO/API、可上板运行的巡线程序。
+- 阻塞点：原生 USB 读 Flash 丢字节 + 读失败后芯片假死；恢复需物理断电。
+
+esptool 版本已恢复为 5.7.0，未污染 base 环境。
