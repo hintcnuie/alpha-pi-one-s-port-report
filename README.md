@@ -392,6 +392,7 @@ Zero 曾因 `Update()` 高频/长期调用导致协处理器假死，最终靠�
 | `EXPLORATION_2026.md` | Zero 的完整探索记录，含按键破解、TTS、音频、滚动显示，以及 4.9 节 ESP32-C3 Super Mini 上板实测 |
 | `kids-science/esp32-c3-supermini-for-beginners.md` | 面向小学生的**基础板科普**：ESP32 发展简史、引脚定义、常用命令、刷固件、联网、供电与 Alpha Pi 来源；4.6 节列有本板逐条实测清单 |
 | `kids-science/zero-for-beginners.md` | 面向小学生的 Zero 入门科普（含四课与按键连线答疑；开篇第零节先讲基础板与来龙去脉） |
+| `kids-science/zero-for-beginners-teacher-guide.md` | 上面 Zero 科普的**教师版备课手册**：课程总纲与学情、**旧板状态判定（要不要刷固件）**、逐课教案与话术、术语正式解释、意外情况全景、评估量规、打印用速查卡 |
 | `kids-science/one-s-for-beginners.md` | 面向小学生的 One S 入门科普（彩屏 HELLO、四键发声、刷小智/收音机四合一固件；开篇第零节先讲基础板与 ESP32-S2 的分支） |
 | `kids-science/one-s-showcase.md` | One S 的游戏展示短文 |
 | `kids-science/*.svg` | 科普文配套插图；基础板：`esp32-c3-supermini-board.svg`；Zero 第 3 课：`ir-rgb.svg`；One S 专属：`one-s-board-map.svg`、`deploy-ones-flow.svg`、`flash-firmware.svg` |
