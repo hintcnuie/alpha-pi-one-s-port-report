@@ -586,7 +586,8 @@ if time.ticks_diff(now, last_scroll) >= SCROLL_MS:
 **重点**：备份 → 一次只接一块板 → 网页刷机 → 按住 C 说话 → 写回备份恢复。
 **难点**：理解"刷完就没有 MicroPython REPL 了"；失败重试的时序。
 
-**课前准备**：**备用板**（不要用全班唯一的板演示）、`zero_backup.bin` 已存在、
+**课前准备**：**备用板**（不要用全班唯一的板演示）、备份文件已存在（本手册中的 `zero_backup.bin`
+是占位名，实际以学生版第九节备份时的文件名为准，默认 `zero_backup_20261220.bin`）、
 Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认没有别的板插着。
 
 **教学流程**
@@ -609,6 +610,20 @@ Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认�
 **教师演示边界**：`read-flash` / `write-flash` / 网页刷机由教师执行；
 学生只在教师陪同下按住 C 说话。若报 `Failed to connect ... No serial data received`，
 按 6.3 处理：拔插 USB 等 3–5 秒、`lsof` 查占用、用 `/dev/cu.*` 不用 `/dev/tty.*`、不要 sudo。
+
+**刷机页面从哪来（教师先备好，学生只看到结果）**：
+- 仓库 `github.com/shj4588/AlphaPi-STEM-XIAOZHI` 根目录的
+  `AlphaPi_Xiaozhi_Flasher_V2.4.16.html` 是**唯一**刷机页面（约 8 MB，内嵌 V2.4.16 分文件固件与
+  4MB 整片镜像，不需要单独下载 `.bin`）。从 GitHub 文件页点 **Raw** 后另存到本地，
+  用 Chrome/Edge **双击打开**（`file://`）；首次打开需联网加载 esptool-js。
+  直接看 GitHub 文件预览页或 raw 文本页不会运行刷机逻辑。
+- 浏览器串口（Web Serial）只在**安全上下文**可用：本地 `file://`、`http://localhost`、
+  任何 **HTTPS** 页面可以；普通远程 **HTTP** 页面（如 `http://192.168.x.x:8080/...`）
+  会被浏览器禁用串口。该仓库**未开通 GitHub Pages，没有官方在线刷机网址**，
+  不要对学生说"打开某个网址就能刷"。
+- 波特率固定 115200；选"分文件烧录（推荐）"保留 NVS；Zero 不用按 BOOT。
+- 备份 `read-flash` 前先 `ls /dev/cu.usbmodemAlphaPi*` 核对门牌号；
+  若同名备份文件已存在会被**直接覆盖**，课前先确认文件名。
 
 **验收**：学生能说出"刷小智后不能再推 Python 代码，要写回备份才行"，并知道备份文件的用途。
 

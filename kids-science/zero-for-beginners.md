@@ -746,25 +746,25 @@ python code/host/deploy_c3.py code/board/ir_rgb_c3.py
 
 > 这一课会动到板子的"大系统"，请一定要请大人一起操作。
 
-**刷机前，先做两件准备**
+**刷机前，先做三件准备**
 
-> 如果运行命令时提示 `No module named esptool`，请大人用 conda 给它建一个独立的  
-> "小房间"（虚拟环境），不要装在 conda 的 base 房间里，更不要装进电脑的系统 Python：
->
-> ```bash
-> conda create -n alphapi python=3.11 -y
-> conda activate alphapi
-> python -m pip install esptool
-> ```
->
-> 装好后，每次打开新终端都要先 `conda activate alphapi`，再执行下面的 `python -m esptool`。  
-> 独立小房间只放这个项目用的工具，不会弄乱别的软件，也就不会出现那些依赖警告。
+> 前面第 1 课已经建好 `alphapi` 这个"小房间"并装好了 esptool，这里不再重复安装。  
+> 新开一个终端，先 `conda activate alphapi`，再执行下面的 `python -m esptool`。  
+> 只有换了新电脑才需要按 README 第 2 节重新准备环境。
 
-1. **备份旧系统**（请大人执行）。输入：
+1. **确认板子的"门牌号"**（和第 1 课一样，别跳过）。输入：
+   ```bash
+   ls /dev/cu.usbmodemAlphaPi*
+   ```
+   看到 `/dev/cu.usbmodemAlphaPi2` 才是 Zero；如果看到 `AlphaPi_ONES2`，那是另一块板，先停手。
+2. **备份旧系统**（请大人执行）。输入：
    ```bash
    python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
-     read-flash 0x0 0x400000 zero_backup.bin
+     read-flash 0x0 0x400000 zero_backup_20261220.bin
    ```
+   **注意会覆盖文件**：如果电脑上已经有 `zero_backup_20261220.bin`，这次备份会**直接把它盖掉**。  
+   先 `ls -l zero_backup_20261220.bin` 看一眼；若已存在，把日期换成当天或另取一个名字，  
+   下面"还原"时要用**同一个文件名**。
    **道理**：这会把板子现在的全部内容拍一张"照片"存到电脑上。  
    万一刷完不喜欢，还能照着照片还原。
 
@@ -773,20 +773,46 @@ python code/host/deploy_c3.py code/board/ir_rgb_c3.py
    然后重新输入上面的命令；Zero 不用按 BOOT 键。若还不行，检查是否有别的窗口  
    占着串口（关掉串口监视器/另一个终端），并且用的是 `/dev/cu.usbmodemAlphaPi2`  
    而不是 `/dev/tty...`。连 REPL 都没回显时，多半是协处理器假死，只能拔插 USB。
-2. **一次只接一块板子**。
+3. **一次只接一块板子**。
 
    **道理**：Zero 和 One S 的 USB 门牌号很像，电脑容易认错。  
    桌面上只留 Zero，才不会把固件刷到另一块板子上。
 
 **开始刷小智 AI**
 
-1. 用 **Chrome** 或 **Edge** 打开刷机器网页。  
-   小智固件的仓库是 `github.com/shj4588/AlphaPi-STEM-XIAOZHI`  
-   （仓库名沿用"STEM"，用的就是这块三键 Zero）。
-2. 在网页里选串口 `/dev/cu.usbmodemAlphaPi2`，点开始刷入。
-3. 等进度条慢慢走完，中间不要拔线。
-4. 如果失败了，把 USB 线拔掉再插上，重新试一次。  
+1. **先拿到刷机网页——只有这一个页面**。  
+   请大人打开仓库 `github.com/shj4588/AlphaPi-STEM-XIAOZHI`，在文件列表里找到并打开
+   **`AlphaPi_Xiaozhi_Flasher_V2.4.16.html`**（这就是刷机工具，版本 V2.4.16）。
+   点文件页面里的 **Raw**（原始文件），再用浏览器菜单"另存为 / 下载"，把文件存到电脑上，
+   比如"下载"文件夹。也可以让大人直接打开这个地址后"另存为"：
+   `https://raw.githubusercontent.com/shj4588/AlphaPi-STEM-XIAOZHI/2.4.16/AlphaPi_Xiaozhi_Flasher_V2.4.16.html`
+   
+   **保存时文件名必须以 `.html` 结尾**；如果浏览器自动加了 `.txt`，手动改回来，否则双击打不开。
+   **不要**在 GitHub 的文件预览页里找"烧录"按钮——那只是显示代码，按钮不会工作。
+2. **固件在哪里？不用另外找**。  
+   这个 HTML 文件大约 8 MB，里面**已经装好了** V2.4.16 的固件（分文件 4 个 + 4MB 整片镜像）。
+   下载了这一个 HTML，就等于把"刷机工具 + 固件"一起拿到了；仓库里的 `build/` 是给开发者
+   重新编译用的，上课不用管它。网页里还有"开始备份固件"按钮，但我们已经用上面的命令备份过，
+   不必再做一次。
+3. **用 Chrome 或 Edge 双击打开刚才下载的 HTML**（地址栏会以 `file://` 开头）。  
+   第一次打开要联网加载网页的小工具（esptool-js），所以电脑要能上网。
+4. 在网页里点「连接串口」，选 `/dev/cu.usbmodemAlphaPi2`（网页里可能显示成 `cu.usbmodemAlphaPi2`），
+   波特率固定 **115200**，不要改。
+5. 选 **分文件烧录（推荐）**，点「开始烧录」，等日志出现「烧录完成」再拔线。  
+   分文件模式会保留 Wi‑Fi、服务器等设置；只有想完全清空时才选"完整固件"。
+6. 如果失败了，把 USB 线拔掉再插上，原样重试一次。  
    Zero **不用按 BOOT 键**。
+
+**能不能用远程服务器上的网页刷机？**（这一问大人也常问）
+
+- **可以**：本地双击 HTML（`file://`）、`http://localhost` 这种本机地址、或者任何 **HTTPS**
+  网址（例如自己把 HTML 放到 HTTPS 静态网站上）。
+- **不可以**：普通的远程 **HTTP** 网址，比如 `http://192.168.1.10:8080/flash.html`。
+  网页刷机用的"浏览器串口"功能（Web Serial）只在**安全上下文**里可用，
+  普通 HTTP 页面会被浏览器禁用串口，按钮点了没反应。
+- 这个仓库**没有**官方在线刷机网址（没有开通 GitHub Pages），所以**没有"打开一个网址就能刷"的页面**。
+  要把 HTML 下载到本地再打开，或者自己放到 HTTPS 网站上。
+- 串口是浏览器**直接**和插在电脑上的板子说话，不需要远程服务器转发固件；固件本来就在 HTML 里。
 
 **刷完试一试**
 
@@ -795,12 +821,16 @@ python code/host/deploy_c3.py code/board/ir_rgb_c3.py
 
 **想换回原来的程序怎么办？**
 
-请大人执行：
+请大人执行（先 `ls /dev/cu.usbmodemAlphaPi*` 再确认一次门牌号）：
 
 ```bash
 python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 \
-  write-flash 0x0 zero_backup.bin
+  write-flash 0x0 zero_backup_20261220.bin
 ```
+
+这里的 `zero_backup_20261220.bin` 要换成**你备份时实际用的那个文件名**。  
+这一步会把板子现在的内容**全部覆盖**成备份里的样子；刷完还要把第 1、2 课的 `main.py`
+和声音卡片重新推一次（整片恢复会把它们清空）。
 
 **道理**：这是把刚才拍的"系统照片"贴回去，板子就回到刷机前的样子。
 
