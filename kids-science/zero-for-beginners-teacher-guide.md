@@ -579,17 +579,19 @@ if time.ticks_diff(now, last_scroll) >= SCROLL_MS:
 
 ### 第 4 课 · 刷小智 AI（教师演示为主）〔硬件〕
 
-**对应学生版**：九。
+**对应学生版**：九（含配网激活、"给大人的五条小规矩"）；9.1 的 Skill 科普见本部分 ★ 专题。
 
 **教学目标**：知道"同一硬件换一份固件就变成另一个小伙伴"；理解刷机前为什么要备份；
-**学生不独立操作刷机**，只参与观察与体验。
+掌握刷后配网与官方激活的完整因果链；**学生不独立操作刷机**，只参与观察与体验。
 
-**重点**：备份 → 一次只接一块板 → 网页刷机 → 按住 C 说话 → 写回备份恢复。
-**难点**：理解"刷完就没有 MicroPython REPL 了"；失败重试的时序。
+**重点**：备份 → 一次只接一块板 → 网页刷机 → 配网激活 → 按住 C 说话 → 写回备份恢复。
+**难点**：理解"刷完就没有 MicroPython REPL 了"；失败重试的时序；旧激活码与本地缓存的区别；
+"官网已绑定"与"板子真正可用"的双向一致性判定。
 
 **课前准备**：**备用板**（不要用全班唯一的板演示）、备份文件已存在（本手册中的 `zero_backup.bin`
 是占位名，实际以学生版第九节备份时的文件名为准，默认 `zero_backup_20261220.bin`）、
-Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认没有别的板插着。
+Chrome/Edge 可打开网页刷机器、专用 Python 环境（见 ★ 专题"Python 环境三种情况"）里 esptool 可用、
+一个 **2.4GHz** 测试 Wi‑Fi、可登录的 `xiaozhi.me` 账号、确认没有别的板插着。
 
 **教学流程**
 
@@ -598,19 +600,22 @@ Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认�
 | 概念 | 10′ | 讲固件 = "换一本大书" | 讨论"同一块板能变几种" |
 | 备份 | 15′ | 演示 `read-flash`，解释"拍照片" | 观察、记命令 |
 | 刷入 | 20′ | 网页刷机器演示，强调不拔线 | 观察进度条 |
-| 体验 | 15′ | 按住 C 说话、听回答 | 轮流体验 |
+| 配网激活 | 15′ | 切官方模式→重启→用**新**码绑定；强调旧码无效 | 看网页/串口，记"新码" |
+| 体验 | 10′ | 按住 C 说话、听回答 | 轮流体验 |
 | 还原 | 15′ | 演示 `write-flash 0x0 zero_backup.bin`，并指出"main.py 与卡片被清空" | 观察、理解代价 |
 | 小结 | 5′ | 复述安全红线 | — |
 
 **加入 9.1 Skill 科普时**：在"概念"后增加 10′ 演示一句话触发与只读预检，
-在"小结"前增加 5′ 做手工 / Skill 对比；总时长约 95′，可把"体验"压到 10′
-或把 9.1 挪到展示课单独讲。
+在"小结"前增加 5′ 做手工 / Skill 对比；含配网激活后总时长约 110′，
+可把"体验"压到 5′、把 9.1 挪到展示课单独讲，或分两次课（刷机+激活 / 恢复+Skill）。
 
 **讲解话术**
 - "前几课我们换的是'做事清单'；这一课换的是板子整套'本事'。同样的硬件，换一份程序，
   就像住进来另一个小伙伴。"
 - "刷机前先给现在的内容拍张照片（备份），万一不喜欢能贴回去。"
 - "Zero 不用按 BOOT 键；失败了就拔插 USB 再试；一次只接一块板，否则容易刷错。"
+- "刷完还要告诉它家里 Wi‑Fi，再去官网报到领 6 位号码；号码不是板子自己编的，是服务器发的。"
+- "网页上那个号码可能是旧的纸条——先切官方模式、等它重启联网，再用新号码填官网。"
 - "Skill 是给 AI 看的说明书，不是给板子的程序；关键点它会停下来问你。"
 
 **教师演示边界**：`read-flash` / `write-flash` / 网页刷机由教师执行；
@@ -631,7 +636,68 @@ Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认�
 - 备份 `read-flash` 前先 `ls /dev/cu.usbmodemAlphaPi*` 核对门牌号；
   若同名备份文件已存在会被**直接覆盖**，课前先确认文件名。
 
+**刷后配网与官方激活（Skill v1.1.0 实测口径，教师必须掌握）**
+
+学生版只讲了顺序，教师要理解**为什么必须按这个顺序**——这是 v1.1.0 从一次完整实测
+（刷机 → 配网 → 绑定 → 对话）中补上的因果链。
+
+**① 配网入口怎么选。** 未配置的新板开机进入 AP `AlphaPi-XZ-xxxx`（开放网络，注意不是
+上游通用固件的 `Xiaozhi-XXXX`），浏览器打开 `http://192.168.4.1/`，填 **SSID + 密码**后
+点「保存并重启」；只支持 **2.4GHz**，iPhone 热点要开"最大兼容性"。板子一旦连上路由器，
+同一个门户也在 STA 地址上提供：`http://<设备IP>/`（可用 `arp -a`、NVS `WIFI_STA_DEF`
+或串口 `[WiFi] OK IP=` 找到），**优先用这个**，电脑保持在线。
+**安全门 9**：绝不能把电脑的 Wi‑Fi 切到板子的 AP——它只是配置网络、没有上行链路，
+切过去电脑会断网；只有 STA 门户不可达时才用手机连 AP。门户按钮带一次性 token，
+刷新旧页面不会重复触发；切官方模式后门户关闭（STA 侧 `HTTP 502`）、AP 消失，
+长按 **A** 2 s 可重开，这些都是预期现象。
+
+**② 6 位激活码是谁产生的。** **不是板子随机生成，也不是从 NVS 里读出来就能用。**
+板子联网后请求 `https://api.tenclass.net/xiaozhi/ota/`；服务器若判定设备未绑定，
+会在返回 JSON 里带 `activation.code`（6 位数字），固件把它缓存到 NVS `cfg/actcode`，
+串口打印 `[OTA] 需要激活！激活码: xxxxxx`，门户显示「未激活 · 激活码: xxxxxx」。
+另一条来源：官网解绑后，服务器会在对话 TTS 里播报激活码，固件用 `extractActCode()`
+从"123456"或"1 2 3 4 5 6"里提取并写回。**服务器是唯一权威，板子只是显示与缓存**。
+已绑定时 OTA 返回 `websocket.url` + `token`，板子保存 token 后连
+`wss://api.tenclass.net:443/xiaozhi/v1/`。
+
+**③ 安全门 10：为什么旧码会报"验证码无效，请重新输入"。** 在 `当前模式: 未配置（新设备）`
+或本地服务器模式下，门户显示的码只是**本地缓存**的 `cfg/actcode`，从未在 OTA 服务器注册；
+直接拿去 `xiaozhi.me` 填就会失败。正确因果链是：**切官方模式 → 写 `actboot` 标志 →
+重启 → 在纯 STA 下做 OTA 实查**（AP+STA 门户模式跑不了 TLS）→ 服务器签发**新**码 →
+门户/串口显示新码 → 官网提交**新**码。课堂话术："先让板子去官网报到，拿回执上的号码再填表；
+别拿上次存着的纸条。"
+
+**④ 绑定步骤与验收（安全门 7）。**
+
+1. 门户「激活」栏点 **切换到官方服务器 / 获取激活码（重启生效）**；已是官方模式则点
+   **重启并联网核对激活状态（约 15 秒）**。等约 15 s 后重新打开门户，确认模式为官方、
+   激活码已变化；也可用串口 `i` 核对。
+2. 教师替学生打开官网（`open -a "Google Chrome" "https://xiaozhi.me"`），登录 →
+   控制台 → **+新建智能体** → 智能体卡片上 **添加设备**（或设备管理 → +添加设备）
+   → 输入 6 位**新**码 → 添加设备。
+3. 板子轮询 `/ota/activate`：`202` = 等待输码，`200` = 绑定成功；随后重新拉 OTA 拿 token。
+4. **只有同时满足才算成功（Step 9 完成清单）**：控制台设备管理列出设备；门户显示「已激活」；
+   串口 `i` 显示 `wss://api.tenclass.net:443/xiaozhi/v1/ (虾哥官方)` + `token: 已设置` +
+   `ready=1`；`r` 出现 `[WS] 已连接` / `服务器 hello 握手成功 ✅`；按住 **C** 有语音回复。
+   启动时偶尔一次 `[WS] 连接失败（6s 超时）` 可忽略，只要随后 `r` 成功。
+5. 个人基本使用免费，但权益与配额会变；不要承诺永久免费。GitHub 绑定是可选的，
+   用于解锁更多模型。
+
+**⑤ 两种反向误判（最容易误判成"已完成"）**
+
+| 现象 | 机理 | 处理 |
+| --- | --- | --- |
+| 门户「已激活（本地缓存）」但板子不说话 | 官网已解绑，本地缓存陈旧 | 点「重启并联网核对激活状态」或串口 `a`；确有必要才在明确同意后 `F` 重配 |
+| 控制台「设备 (1)」但板子不说话 | 板子仍在本地模式：`ws://:8000/`、`token: (空)`、`ready=0` | 串口 `a` 写 `actboot` 重启实查，看到官方 WSS + `token: 已设置` 后 `r` |
+| 本地服务器模式 | 根本不需要官方激活 | 门户服务器块确认 `ws://<host>:8000/...`；别让学生去领码 |
+
+**⑥ 安全门 8 / 11 补充。** esptool **只用 115200**，禁止 `--baud`：实测 921600 会让芯片
+对所有复位模式无响应，只能靠物理拔插 USB 恢复；4MB 全片读约 110 s，耐心等。
+离线 NVS dump 含 Wi‑Fi 密码**明文**，输出、日志、提交前必须脱敏，不进公开仓库。
+`F` 工厂重置仅在明确要求时发送；`i` / `r` / `v` / `w` 是诊断命令，`a` 会重启但可恢复。
+
 **验收**：学生能说出"刷小智后不能再推 Python 代码，要写回备份才行"，并知道备份文件的用途；
+能说出"6 位号码是服务器发的、旧号码不能填、两边都显示已激活才算成功"；
 讲到 9.1 时，还能说出"Skill 是给 AI 看的说明书，不是刷进板子的程序"。
 
 **作业**：在踩坑卡上写"刷机和推代码有什么不一样"。
@@ -672,21 +738,47 @@ Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认�
 `name` 只能用小写字母、数字和连字符（本例 `alphapi-stem-xiaozhi-skill`，目录名可以另取大写）。
 
 **为什么要有"安全门"**：Skill 一旦触发，AI 会真的去执行命令。写 flash 是不可逆的，
-所以 SKILL.md 正文中要写死硬约束（本例：先备份、写前取得明确确认、一次只接一块板、
-刷时不拔线、不进 conda base、One S 立刻停手）。**这些不是建议，是必须先满足的条件**。
-好的 skill 还会把只读检查脚本与写操作分开：本例 `scripts/preflight.py` 只读，绝不碰板子。
+所以 SKILL.md 正文中要写死硬约束。本例 v1.1.0 起有 **11 条**：①认准 Zero/STEM，
+看到 One S 立刻停；②写前明确确认；③先做 4MB 备份并复述文件名；④一次只接一块板；
+⑤写时不拔线、esptool 不进 base/系统 Python 且**只用 115200**；⑥刷机页必须本地
+`file://`/localhost/HTTPS；⑦官网与板子两边都显示已激活才算成功；⑧**禁止 `--baud`**
+（921600 会挂板，只能物理断电恢复）；⑨**禁止把电脑 Wi‑Fi 切到设备热点**（无上行链路）；
+⑩门户旧码不是服务器签发的有效验证码；⑪NVS 里的 Wi‑Fi 密码明文必须脱敏。
+**这些不是建议，是必须先满足的条件**。好的 skill 还会把只读检查脚本与写操作分开：
+本例 `scripts/preflight.py`、`scripts/status.py` 只读，绝不碰板子。
 
 #### 2. 我们这本 Skill 里有什么
 
-目录：`/Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/`
+目录：`/Users/Think/Documents-Local/dev/alphapi-stem-xiaozhi-skill/`
 （分发包：同级 `AlphaPi-STEM-XIAOZHI-SKILL.zip`；已通过格式校验与打包校验，
-并在 `~/.workbuddy/skills/alphapi-stem-xiaozhi-skill` 建立符号链接，技能管理列表显示已启用）。
+并在 `~/.workbuddy/skills/alphapi-stem-xiaozhi-skill` 建立符号链接，技能管理列表显示已启用；
+当前版本 **v1.2.0**，版本记录在 `VERSION` / `CHANGELOG.md`）。
 
 | 文件 | 职责 | 教师什么时候看 |
 | --- | --- | --- |
-| `SKILL.md` | 元数据 + 6 条安全门 + Step 0～7 完整流程 + 决策表 | 备课通读；课堂前核对安全门 |
-| `references/flashing-details.md` | 已核实的固件版本、Raw 地址、Web Serial 安全上下文、命令速查、排错表 | 要改版本/换电脑/遇怪错时查 |
-| `scripts/preflight.py` | **只读**预检：串口、conda 环境、本地 HTML、已有备份，并打印下一步命令 | 上课前跑一次，确认环境没掉链子 |
+| `SKILL.md` | 元数据 + **11 条安全门** + Agent 边界/断点续做 + Step 0～10 完整流程（含配网激活）+ 决策表 + Python 环境决策树 | 备课通读；课堂前核对安全门 |
+| `references/flashing-details.md` | 已核实的固件版本、Raw 地址、Web Serial 安全上下文、**Python 环境决策树**、命令速查、串口命令表、配网/激活细节、排错表 | 要改版本/换电脑/遇怪错时查 |
+| `references/offline-forensics.md` | 串口静默时读整片 Flash 判断固件/版本/NVS/STA IP，含脱敏规则 | 串口没回显、又要判断刷没刷成功时 |
+| `scripts/preflight.py` | **只读**预检：串口、专用环境/esptool、本地 HTML、浏览器、已有备份，并打印下一步命令 | 上课前跑一次，确认环境没掉链子 |
+| `scripts/status.py` | **只读**断点续做：判断当前第几步（端口/备份/Flash 签名/串口 `i`/STA 门户）并给下一条命令 | 中断后接着做、或判断"到底完成没" |
+| `VERSION` / `CHANGELOG.md` / `README.md` | 版本元数据、变更记录与安装说明 | 升级或分发前核对 |
+
+**Python 环境：三种情况怎么选（v1.2.0 新增，教师务必先判断）**
+
+浏览器点「开始烧录」用的是 HTML 内嵌的 esptool-js，**不需要本地 Python**；但强制备份、
+恢复、`chip-id` 和刷后串口复检都要 Python + esptool。skill 会先检查，再按下面分支给建议：
+
+| 本机情况 | 检查命令 | 建议做法 |
+| --- | --- | --- |
+| 连 Python 都没有 | `python3 --version` 失败，`command -v conda` 为空 | 建议安装 **Miniconda**（`https://repo.anaconda.com/miniconda/`，Apple Silicon 选 arm64、Intel 选 x86_64），然后 `conda create -n alphapi-stem python=3.11 -y` → `conda activate alphapi-stem` → `python -m pip install esptool` |
+| 有 Python，**用 conda** | `command -v conda && conda --version` 成功；若 conda 不在 PATH，先 `source /opt/anaconda3/etc/profile.d/conda.sh` 或 `~/miniconda3/etc/profile.d/conda.sh` | **新建**专用环境 `alphapi-stem`（命令同上）。**不要**用 base、系统 Python，也不要复用课程项目的 `alphapi`。conda 环境名不能有空格，"alphapi steam" 写作 `alphapi-stem` |
+| 有 Python，**不用 conda** | `python3 --version` 成功，`command -v conda` 为空 | `python3 -m venv .venv-alphapi-stem` → `source .venv-alphapi-stem/bin/activate` → `python -m pip install esptool`；装了 `uv` 也可用 `uv venv --python 3.11 .venv-alphapi-stem` |
+| 环境里缺 esptool | `python -m esptool version` 报 `No module named esptool` | 只在**这个专用环境**里 `python -m pip install esptool`（会带上 pyserial）；用户坚持装 base/系统 Python 就停手 |
+
+**要向学生/家长说清的好处**：①依赖隔离——esptool/pyserial 不会和课程项目或其他软件抢版本；
+②可复现——Python 3.11 + esptool 5.x 是实测过的组合；③可回退——删掉这个环境就恢复原状，
+base 和系统 Python 始终干净；④避坑——本项目曾把 esptool 装进 base，搅乱 `cryptography/cffi`。
+`preflight.py` / `status.py` 会自动探测专用环境（找不到时退回旧 `alphapi` 路径并提示新建）。
 
 `SKILL.md` 的 `description` 显式包含用户原话
 "豆包/workbuddy，请使用这个skill，帮我把我的AlphaPi STEAM 刷成小智AI"，
@@ -695,12 +787,13 @@ Chrome/Edge 可打开网页刷机器、conda 环境里 esptool 可用、确认�
 **课前只读预检（不写板子，可放心执行）**：
 
 ```bash
-python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/preflight.py
+python /Users/Think/Documents-Local/dev/alphapi-stem-xiaozhi-skill/scripts/preflight.py
 ```
 
-输出会列出：USB 串口（出现 `AlphaPi_ONES2` 就停课）、esptool 是否只在 `alphapi` 环境可用、
-本地刷机 HTML 是否完整（约 8,463,363 字节）、已有备份及大小（应为 4,194,304 字节），
-以及建议的当天备份文件名。
+输出会列出：USB 串口（出现 `AlphaPi_ONES2` 就停课）、esptool 在哪个专用环境可用
+（找不到就打印三种环境的创建命令）、本地刷机 HTML 是否完整（约 8,463,363 字节）、
+Chrome/Edge 是否可用、已有备份及大小（应为 4,194,304 字节），以及建议的当天备份文件名。
+另一个只读脚本 `scripts/status.py` 用同样的环境探测，回答"中断后刷到第几步、下一条命令是什么"。
 
 #### 3. 教师怎么用：从一句话到恢复
 
@@ -714,15 +807,19 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 | --- | --- | --- |
 | 0 认板 | 看外观 + `ls /dev/cu.usbmodemAlphaPi*` | 三键点阵、`AlphaPi2`；看到 `AlphaPi_ONES2` 立即停止 |
 | 1 查线 | 判断是不是充电线 | 以**串口是否出现**为准，必要时手机交叉验证 |
-| 2 认端口/环境 | 用 `/dev/cu.*`，激活 `alphapi` | 不用 `/dev/tty.*`、不用 sudo、不装进 base |
-| 3 备份 | 生成带日期文件名、检查同名覆盖、`read-flash 0x0 0x400000` | 文件名当场复述；`wc -c` 必须 4,194,304 字节 |
+| 2 认端口/环境 | 用 `/dev/cu.*`；按三种情况建**专用环境**（Miniconda→`alphapi-stem`／conda 新建 `alphapi-stem`／非 conda 建 `.venv-alphapi-stem`） | 不用 `/dev/tty.*`、不用 sudo、不装进 base 或系统 Python、不复用课程 `alphapi` |
+| 3 备份 | 生成带日期文件名、检查同名覆盖、`read-flash 0x0 0x400000` | 文件名当场复述；`wc -c` 必须 4,194,304 字节；**115200，禁 `--baud`** |
 | 4 取网页 | 用本地 V2.4.16 HTML，或给出 Raw 下载地址 | 文件名以 `.html` 结尾；固件已内嵌，不另找 `.bin` |
 | 5 浏览器刷机 | 指导连接串口、115200、分文件烧录 | **人工**核对后由教师点「开始烧录」；日志出现「烧录完成」才拔线 |
-| 6 验收 | 看启动横幅 / 让学生按住 C 说话 | 版本串应为 V2.4.16；说明已无 MicroPython REPL |
-| 7 恢复（按需） | 复述备份文件名后 `write-flash 0x0` | 明确告知会清空 `main.py` 与 `.dat` 卡片，课后重推 |
+| 6 刷后串口复检 | 看启动横幅、必要时离线取证 | 版本串应为 V2.4.16；串口静默≠刷失败；说明已无 MicroPython REPL |
+| 7 配网 | STA 门户 `http://<设备IP>/` 或手机连 `AlphaPi-XZ-xxxx` | 只填 2.4GHz；**不把电脑 Wi‑Fi 切到设备 AP** |
+| 8 激活 | 切官方模式→重启→拿**新**码→引导官网绑定 | 旧码不作数；官网设备列表 + 门户「已激活」+ 串口 `i` 三者一致才算成功 |
+| 9 验收/对话 | 按住 C 说话，`r` 验握手 | `token: 已设置`、`ready=1`、`hello 握手成功`；本地模式不需激活 |
+| 10 恢复（按需） | 复述备份文件名后 `write-flash 0x0` | 明确告知会清空 `main.py` 与 `.dat` 卡片，课后重推 |
 
-**教师的六件事**：① 桌上只插 Zero；② 备好数据线与备用板；③ 跑只读预检；
-④ 备份文件名确认无同名；⑤ 网页上那一下亲自点；⑥ 决定何时恢复并重推程序与卡片。
+**教师的八件事**：① 桌上只插 Zero；② 备好数据线与备用板；③ 先判断本机 Python/conda 情况并备好专用环境；
+④ 跑只读预检；⑤ 备份文件名确认无同名；⑥ 网页上那一下亲自点；⑦ 盯住配网与激活的"新号码"
+和两边一致性；⑧ 决定何时恢复并重推程序与卡片。
 
 **边界要讲清**：AI 能照说明书在终端执行备份/恢复命令，也能告诉你网页上点哪里；
 **浏览器里点「开始烧录」通常仍需人工完成**（Web Serial 要人确认设备），
@@ -735,7 +832,12 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 | 说了一句，AI 没反应 | 触发语没命中 description | 用学生版原句，或明确说"使用 alphapi-stem-xiaozhi-skill" |
 | AI 说"这是 One S，我不做" | 安全门生效 | 正确行为；换 Zero，或改走 One S 的 4in1 流程 |
 | AI 直接要写 flash | 跳过了安全门 | 立即叫停，要求先备份并复述文件名 |
-| 权限/环境报错 | 未激活 `alphapi`、端口被串口监视器占用 | 按 6.3 处理；`lsof` 查占用，换 `/dev/cu.*` |
+| 权限/环境报错 | 专用环境未激活、端口被串口监视器占用 | 按 6.3 处理；`lsof` 查占用，换 `/dev/cu.*` |
+| 本机没有 Python / 没有 conda | 环境不齐 | 没有 Python 就装 Miniconda 建 `alphapi-stem`；有 Python 但无 conda 就 `venv` 建 `.venv-alphapi-stem`；不要装 base/系统 Python |
+| 官网报"验证码无效，请重新输入" | 用了本地缓存的旧 `cfg/actcode`，设备没做过官方 OTA 实查 | 切官方模式→重启→用**新**码；不要拿 NVS 里读出的码当有效码 |
+| 官网显示设备 (1)，板子不说话 | 板子仍在本地模式（`ws://:8000/`、空 token、`ready=0`） | 串口 `a` 强制 OTA 实查，再 `r`；核对官方 WSS + `token: 已设置` |
+| 电脑断网 | 把电脑 Wi‑Fi 切到了设备 AP（无上行链路） | 切回路由器；改用 STA 侧 `http://<设备IP>/` |
+| 板子挂死、任何复位都没反应 | 曾把 esptool 波特率调到 921600 | 物理拔插 USB 3–5 秒；以后只用 115200、禁 `--baud` |
 
 #### 4. 教师进阶：通用 Skill 的编写方法与步骤
 
@@ -747,7 +849,8 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 2. **收集并核实事实**：实测 + 官方仓库/文档 + 本校踩坑记录，写进 `references/facts.md`，
    标注**日期、来源、精确 URL/命令/数字**；把"已核实"和"推测"分开写。
    本例已核实：V2.4.16、发布日 2026-11-15、`has_pages: false`、HTML 8,463,363 字节、
-   波特率 115200、Web Serial 安全上下文（MDN）。
+   波特率 115200（921600 会挂板）、Web Serial 安全上下文（MDN）、
+   OTA 地址 `https://api.tenclass.net/xiaozhi/ota/`、Python 3.11 + esptool 5.x 可用组合。
 3. **定触发语**：把用户**真会说的话**写进 frontmatter `description`，包括错拼和别名
    （本例 "STEAM"/"STEM" 都写）；`name` 用小写 hyphen-case；明确写出**不适用范围**
    （"禁止用于 One S"），避免误触发。
@@ -779,6 +882,10 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 | Skill 会不会过期？ | 会的；版本号、URL、路径都写在 `references/`，资料变了要改文件并标日期 |
 | 能不能让 AI 全自动？ | 不能也不该；写 flash 前必须人工确认，网页那一下由老师点 |
 | 这和直接问 AI 有什么不同？ | 直接问靠它临场发挥；Skill 把实测过的步骤和坑固定下来，可复现、可分发 |
+| 没装 Python 还能刷吗？ | 浏览器点烧录可以；但备份/恢复/串口复检不行。建议装 Miniconda 并建 `alphapi-stem` 专用环境 |
+| 已有 Python 还要装 conda 吗？ | 不强制。用 conda 就新建 `alphapi-stem`；不用 conda 就用 `venv`/`uv` 建 `.venv-alphapi-stem`。共同点是隔离、可复现、可回退 |
+| 6 位码是板子自己生成的吗？ | 不是。服务器在 OTA 响应里签发，板子只缓存和显示；旧缓存码在官网无效 |
+| 为什么不能把电脑连板子热点？ | 那个 AP 只用来配置、没有外网，电脑连上就断网；板子连路由器后用 STA 侧门户 |
 
 #### 6. 手工刷机 vs Skill 刷机（教师视角）
 
@@ -789,6 +896,8 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 | 漏backup / 刷错板风险 | 较高（步骤多、两板端口相似） | 低（安全门强制备份、认板、确认） |
 | 出错恢复 | 靠临场回忆 | 决策表直接给动作 |
 | 可审计 | 无记录 | AI 复述 + 终端输出可回看 |
+| 环境准备 | 教师自己记得要 Python + esptool | 先探测本机情况，给出 Miniconda / conda `alphapi-stem` / venv 三选一并说明好处 |
+| 配网激活 | 自己记"旧码无效、两边一致性" | 明确拦住旧码，并列出官网 + 门户 + 串口三项验收 |
 | 额外依赖 | 无 | 需 WorkBuddy 已启用该 skill、触发语命中 |
 | 责任归属 | 人 | **仍然是人**：确认与点烧录不可外包 |
 
@@ -800,10 +909,14 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 
 - [ ] 技能管理列表里能看到 `alphapi-stem-xiaozhi-skill` 且已启用；
 - [ ] 用学生版原句试说一次，确认能触发（避免上课当众失灵）；
-- [ ] 跑过 `scripts/preflight.py`，串口 / esptool / HTML / 备份四项正常；
+- [ ] 已判断本机 Python/conda 情况，并备好专用环境（`alphapi-stem` 或 `.venv-alphapi-stem`），
+      esptool 只用 115200、不装 base/系统 Python；
+- [ ] 跑过 `scripts/preflight.py`，串口 / esptool / HTML / 浏览器 / 备份各项正常；
 - [ ] 桌上只有 Zero，且用的是数据线（不是充电线）；
 - [ ] 当天备份文件名无同名文件，备用板在场；
-- [ ] 明确由**教师**点「开始烧录」，并准备课后恢复与重推 `main.py`、声音卡片。
+- [ ] 有 2.4GHz 测试 Wi‑Fi 与可登录的 `xiaozhi.me` 账号；
+- [ ] 明确由**教师**点「开始烧录」，并准备课后恢复与重推 `main.py`、声音卡片；
+- [ ] 已准备好按"官网 + 门户 + 串口 `i`"三项验收激活，且绝不拿本地缓存旧码去官网填。
 
 ---
 
@@ -884,8 +997,11 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 
 | 术语 | 正式定义 | 学生版里的比喻 | 易错点 / 教学提示 |
 | --- | --- | --- | --- |
-| conda 虚拟环境 | 项目隔离的 Python 运行环境，避免依赖污染 | "专属小房间" | 本项目 `alphapi`（python=3.11）；**禁止装进 base 或系统 Python**；重开终端要重新激活 |
-| esptool | 乐鑫官方 Flash 读写工具 | "给板子拍照片 / 贴回去" | 5.x 子命令用连字符 `read-flash` / `write-flash`（旧写法 `read_flash` 只给 Deprecated 警告） |
+| conda 虚拟环境 | 项目隔离的 Python 运行环境，避免依赖污染 | "专属小房间" | 课程项目用 `alphapi`（python=3.11）；**禁止装进 base 或系统 Python**；重开终端要重新激活 |
+| 专用虚拟环境（`alphapi-stem` / `.venv-alphapi-stem`） | 为刷机工具链单独建的环境，与课程项目隔离 | "刷机工具自己住一间小屋" | 有 conda 就新建 `alphapi-stem`（名字不能有空格）；没有 conda 就用 `venv`/`uv`；没 Python 建议先装 Miniconda。好处：依赖隔离、可复现、可回退、不污染 base |
+| esptool | 乐鑫官方 Flash 读写工具 | "给板子拍照片 / 贴回去" | 5.x 子命令用连字符 `read-flash` / `write-flash`（旧写法 `read_flash` 只给 Deprecated 警告）；本板**只用 115200，禁 `--baud`** |
+| 激活码 / OTA | 官方服务器在设备未绑定时签发的 6 位数字，板子缓存到 NVS `cfg/actcode` | "服务器发的报到号码" | 板子不自己生成；旧缓存码在官网无效；先切官方模式重启实查，再用**新**码绑定 |
+| 本地缓存 vs 实际绑定 | 门户显示"已激活（本地缓存）"只说明板子记着旧状态，不等于官网仍绑定 | "口袋里的旧纸条" | 必须与官网设备列表、串口 `i`（官方 WSS + token + ready=1）三方一致；不一致就点重启实查或发 `a` |
 | AI Skill（智能体技能） | 给 AI 智能体看的、可复用的操作说明书；元数据 `name` + `description` 决定触发，正文写安全门与步骤 | "给 AI 小助手的操作说明书" | 住在电脑上，不在板子里；不是固件也不是 `main.py`；description 要写用户原话与别名，写操作必须人工确认 |
 | Web Serial API | 浏览器直接访问串口的 API，只在安全上下文可用 | "浏览器串口" | 本地 `file://`、`http://localhost`、HTTPS 可用，普通远程 HTTP 不可用；该仓库无 Pages，无官方在线刷机网址 |
 | 渐进披露 | 先只加载元数据，命中后再加载正文与引用资料 | "先看书名目录，再翻到那一页" | description 写得准才不会漏触发；大资料放 `references/` 按需读 |
@@ -983,6 +1099,9 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
   不要用家庭真实密码**；公开或分享备份镜像前先脱敏（[`../README.md`](../README.md) 6.1、
   门铃板教师版教案第 5 课也有同样提醒）。
 - **刷机纪律**：先备份、一次只接一块板、确认芯片型号与端口，再写 flash；无备份不刷第一机。
+- **v1.1.0 新增安全门**：esptool 只用 115200（禁 `--baud`，提速会挂板）；不把电脑 Wi‑Fi 切到
+  设备 AP（无外网，会导致断网）；旧激活码不作数；只有官网 + 门户 + 串口三方一致才算激活成功；
+  NVS 里的 Wi‑Fi 密码明文必须脱敏，不进公开仓库或聊天记录。
 - **AI Skill 的边界**：Skill 只是电脑上的说明书，不替代人工确认；写 flash 前必须教师点头，
   浏览器「开始烧录」由教师亲自点；不得把备份镜像（可能含 NVS 里的 Wi‑Fi 凭据）随 skill 一起分发。
 - **不上传敏感信息**：学生版末尾"给大人的一行小纸条"明确本项目全程未接触、未上传本机机密。
@@ -1114,7 +1233,7 @@ python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/prefl
 
 ## 附录 D · 命令速查表（学生版全部命令 + 教师补充）
 
-**学生版出现过的命令**（`conda activate alphapi` 之后执行）
+**学生版出现过的命令**（第 1～3 课在 `conda activate alphapi` 之后执行；第 4 课刷机用下面的专用环境）
 
 ```bash
 # 认端口
@@ -1137,11 +1256,28 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 write-flash 0x0
 **AI Skill（教师课前只读预检，不写板子）**
 
 ```bash
-python /Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/scripts/preflight.py
+# 先按本机情况建专用环境（三选一）
+# ① 没有 Python：装 Miniconda 后
+conda create -n alphapi-stem python=3.11 -y && conda activate alphapi-stem && python -m pip install esptool
+# ② 有 Python 且用 conda：新建 alphapi-stem（同上命令，勿用 base / 课程 alphapi）
+# ③ 有 Python 但不用 conda：
+python3 -m venv .venv-alphapi-stem && source .venv-alphapi-stem/bin/activate && python -m pip install esptool
+
+SKILL=/Users/Think/Documents-Local/dev/alphapi-stem-xiaozhi-skill
+python "$SKILL/scripts/preflight.py"     # 只读预检
+python "$SKILL/scripts/status.py"        # 断点续做：判断第几步
 ```
 
 触发语：`豆包/workbuddy，请使用这个 skill，帮我把我的 AlphaPi STEAM 刷成小智 AI`
 （写操作仍须人工确认；详见第四部分 ★ 专题）
+
+**刷后串口诊断（专用环境中执行，只读，除非特别注明）**
+
+```bash
+python -m serial.tools.miniterm /dev/cu.usbmodemAlphaPi2 115200   # Ctrl+] 退出
+# 串口里发：i=服务器信息  a=重启并联网实查激活（可恢复）  r=重连 WebSocket
+# w=开关配网门户  v=详细诊断   F=工厂重置（破坏性，未经明确同意绝不发）
+```
 
 **教师补充命令**（不进学生版）
 
@@ -1178,7 +1314,7 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 write-flash 0x0
 | 八 8.2 / 8.3（第 1、2 步） | 第 3 课前半；6.5 |
 | 八 8.4（第 3 步、心跳） | 第 3 课后半；术语 C 组；6.4 |
 | 八 8.5、十（小挑战） | 各课"分层任务 / 挑战" |
-| 九（刷小智 AI）；9.1（AI Skill 科普） | 第 4 课及 ★ 专题（Skill 定义 / 使用 / 编写）；3.1 状态 B；3.6；6.3、6.7；附录 C/D |
+| 九（刷小智 AI + 配网激活 + 五条规矩）；9.1（AI Skill 科普） | 第 4 课（含刷后配网与官方激活）及 ★ 专题（Skill 定义 / 环境决策 / 使用 / 编写）；3.1 状态 B；3.6；6.3、6.7；附录 C/D |
 | 十一（给大人的小纸条） | 术语表、附录 D、第三部分 |
 
 ## 附录 F · 参考资料（教师备课用）
@@ -1194,9 +1330,11 @@ python -m esptool --port /dev/cu.usbmodemAlphaPi2 --chip esp32c3 write-flash 0x0
   [`01-如何在AlphaPi-Zero上显示Hello.md`](01-如何在AlphaPi-Zero上显示Hello.md)
 - 板端代码：`../code/board/` 六份教学程序；主机工具：`../code/host/`；声音卡片：`../audio/`；
   厂方模块副本：`../code/firmware_bin/`；整片镜像：`../firmware_bin/`、仓库根目录
-- 刷机 Skill：`/Users/Think/Documents-Local/dev/AlphaPi-STEM-XIAOZHI-SKILL/`
-  （`SKILL.md` 流程、`references/flashing-details.md` 已核实事实、`scripts/preflight.py` 只读预检）；
-  分发包 `AlphaPi-STEM-XIAOZHI-SKILL.zip`；安装链接 `~/.workbuddy/skills/alphapi-stem-xiaozhi-skill`
+- 刷机 Skill（v1.2.0）：`/Users/Think/Documents-Local/dev/alphapi-stem-xiaozhi-skill/`
+  （`SKILL.md` 流程与 Python 环境决策树、`references/flashing-details.md` 已核实事实、
+  `references/offline-forensics.md` 串口静默取证、`scripts/preflight.py` 只读预检、
+  `scripts/status.py` 断点续做）；分发包 `AlphaPi-STEM-XIAOZHI-SKILL.zip`；
+  安装链接 `~/.workbuddy/skills/alphapi-stem-xiaozhi-skill`；版本记录 `VERSION` / `CHANGELOG.md`
 
 **外部**
 - MicroPython 官方：https://micropython.org/ 、ESP32 端口 `network` / `machine` / `time` 文档
